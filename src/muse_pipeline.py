@@ -40,6 +40,7 @@ import logging
 import re
 import shutil
 import sqlite3
+import sys
 import time
 from ast import literal_eval
 from datetime import datetime
@@ -780,17 +781,24 @@ def build_summary(fetch_date: str, stats: pd.DataFrame, total: int, n_unique: in
     return "\n".join(parts)
 
 
+class EmptySnapshotError(RuntimeError):
+    """Raised when a snapshot has no postings, so nothing would be preprocessed or stored."""
+
+
 def run_pipeline(project_root: Path = None, new_snapshot: bool = False, fetch_date: str = None,
-                 max_per_company: int = MAX_PER_COMPANY, output_dir: Path = None) -> dict:
+                 max_per_company: int = MAX_PER_COMPANY, output_dir: Path = None,
+                 allow_live_fetch: bool = False) -> dict:
     """Run Stage 8 end to end on one snapshot.
 
     By default the latest cached snapshot is processed with no API calls; `fetch_date` picks another
-    cached one. API fetching is disabled during bounded validation. The
+    cached one. A new snapshot makes live API calls, so it also needs the explicit opt-in
+    `allow_live_fetch=True` (CLI: --allow-live-fetch); without it the run is cache-only. The
     snapshot is upserted into isolated copies of the cleaned CSV and warehouse; analysis runs on it, with the
     company-capped repeat keeping at most `max_per_company` postings per company (0 = no cap).
     """
-    if new_snapshot:
-        raise ValueError("Bounded validation is cache-only; API fetches are disabled")
+    if new_snapshot and not allow_live_fetch:
+        raise ValueError("Bounded validation is cache-only; API fetches are disabled "
+                         "(add --allow-live-fetch to make live calls for a new snapshot)")
     root = project_root or find_project_root()
     paths, output_dir = prepare_run_paths(root, output_dir)
     fetch_date = resolve_fetch_date(paths, fetch_date, new_snapshot)
@@ -798,6 +806,9 @@ def run_pipeline(project_root: Path = None, new_snapshot: bool = False, fetch_da
 
     stats = fetch_all(paths, fetch_date, allow_fetch=new_snapshot)
     postings, total = combine_pages(paths, fetch_date)
+    if not postings:
+        outcomes = "; ".join(f"{row.category}: {row.stopped}" for row in stats.itertuples())
+        raise EmptySnapshotError(f"0 postings fetched for {fetch_date}, no snapshot written ({outcomes})")
     raw = extract_postings(postings)
     save_raw_csv(raw, paths["raw_csv"])
     n_unique = len(raw)
@@ -846,17 +857,33 @@ def parse_args(argv: list = None) -> argparse.Namespace:
     group.add_argument("--fetch-date", help="process this cached snapshot (YYYY-MM-DD) instead of the latest")
     parser.add_argument("--max-per-company", type=int, default=MAX_PER_COMPANY,
                         help=f"postings kept per company in the capped analysis (default {MAX_PER_COMPANY}; 0 = no cap)")
+    parser.add_argument("--allow-live-fetch", action="store_true",
+                        help="explicit opt-in for the live API calls made by --new-snapshot")
     parser.add_argument("--output-dir", type=Path, help="fresh directory outside the input repository")
     parser.add_argument("--list-snapshots", action="store_true", help="list cached snapshots and exit")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.allow_live_fetch and not args.new_snapshot:
+        parser.error("--allow-live-fetch only applies to --new-snapshot")
+    return args
+
+
+def main(argv: list = None) -> int:
+    """Command-line entry point; returns the process exit code (2 when a snapshot is empty)."""
+    args = parse_args(argv)
+    if args.list_snapshots:
+        root = find_project_root()
+        logger.info("Cached snapshots: %s", ", ".join(list_snapshots(muse_paths(root))) or "none")
+        return 0
+    try:
+        run_pipeline(new_snapshot=args.new_snapshot, fetch_date=args.fetch_date,
+                     max_per_company=args.max_per_company, output_dir=args.output_dir,
+                     allow_live_fetch=args.allow_live_fetch)
+    except EmptySnapshotError as error:
+        logger.error("%s", error)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    args = parse_args()
-    if args.list_snapshots:
-        root = find_project_root()
-        logger.info("Cached snapshots: %s", ", ".join(list_snapshots(muse_paths(root))) or "none")
-    else:
-        run_pipeline(new_snapshot=args.new_snapshot, fetch_date=args.fetch_date,
-                     max_per_company=args.max_per_company, output_dir=args.output_dir)
+    sys.exit(main())

@@ -1,0 +1,89 @@
+{
+  "model": "XGBoost + title & company TF-IDF",
+  "status": "earlier exploratory model, re-run 2026-11-24 with current code (stratified 80/20; test split inspected during development)",
+  "measure": "XGBoost feature_importances_ (share of total gain)",
+  "features": [
+    {
+      "label": "skill: high school diploma",
+      "importance": 0.020368413999676704
+    },
+    {
+      "label": "industry: Retail",
+      "importance": 0.016996286809444427
+    },
+    {
+      "label": "experience level",
+      "importance": 0.013912715949118137
+    },
+    {
+      "label": "skill: engineering",
+      "importance": 0.011312798596918583
+    },
+    {
+      "label": "skill: python",
+      "importance": 0.010131843388080597
+    },
+    {
+      "label": "title word: accountant",
+      "importance": 0.009318796917796135
+    },
+    {
+      "label": "skill: aws",
+      "importance": 0.009146235883235931
+    },
+    {
+      "label": "skill: computer science",
+      "importance": 0.008196386508643627
+    },
+    {
+      "label": "title word: engineer",
+      "importance": 0.0076542384922504425
+    },
+    {
+      "label": "skill: cleaning",
+      "importance": 0.007647028658539057
+    },
+    {
+      "label": "skill: design",
+      "importance": 0.007602773141115904
+    },
+    {
+      "label": "skill: machine learning",
+      "importance": 0.007506325375288725
+    },
+    {
+      "label": "skill: data entry",
+      "importance": 0.007237090263515711
+    },
+    {
+      "label": "skill: customer service",
+      "importance": 0.007128059398382902
+    },
+    {
+      "label": "title word: developer",
+      "importance": 0.00672544352710247
+    },
+    {
+      "label": "industry: Hospitality",
+      "importance": 0.006289867218583822
+    },
+    {
+      "label": "skill: retail",
+      "importance": 0.006088409572839737
+    },
+    {
+      "label": "title word: time",
+      "importance": 0.006060072220861912
+    },
+    {
+      "label": "title word: shift",
+      "importance": 0.006007583811879158
+    },
+    {
+      "label": "title word: coordinator",
+      "importance": 0.0055953036062419415
+    }
+  ],
+  "source_file": "outputs/final_run_2026-11-24/nb05_run/05_best_model.pkl",
+  "source_sha256": "5626e16c77c607d76b901238d17d5e6b689a2412a4801679e7c4f134aed6b16b"
+}

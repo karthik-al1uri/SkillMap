@@ -152,3 +152,36 @@ def test_isolated_run_preserves_canonical_snapshots_and_warehouse(tmp_path):
     with pytest.raises(ValueError, match="cache-only"):
         mp.run_pipeline(root, new_snapshot=True, output_dir=tmp_path / "forbidden")
     assert not (tmp_path / "forbidden").exists()
+
+
+def test_live_fetch_needs_explicit_opt_in():
+    assert mp.parse_args(["--new-snapshot"]).allow_live_fetch is False
+    assert mp.parse_args(["--new-snapshot", "--allow-live-fetch"]).allow_live_fetch is True
+    with pytest.raises(SystemExit):
+        mp.parse_args(["--allow-live-fetch"])
+    with pytest.raises(SystemExit):
+        mp.parse_args(["--fetch-date", "2026-10-14", "--allow-live-fetch"])
+
+
+def test_empty_snapshot_stops_before_writing(tmp_path):
+    root = tmp_path / "canonical"
+    paths = mp.muse_paths(root)
+    paths["pages_dir"].mkdir(parents=True)
+    paths["cleaned"].parent.mkdir(parents=True)
+    for category in mp.MUSE_CATEGORIES:
+        mp.page_file(paths["pages_dir"], category, 0).write_text('{"results": [], "page_count": 1}')
+    paths["fetch_log"].write_text('[{"time": "2026-10-14T12:00:00"}]')
+    mp.save_cleaned(snapshot("2026-10-14"), paths["cleaned"])
+    mp.load_into_warehouse(snapshot("2026-10-14"), paths["db"])
+    with pytest.raises(mp.EmptySnapshotError, match="0 postings fetched for 2026-10-14, no snapshot written"):
+        mp.run_pipeline(root, output_dir=tmp_path / "run")
+    run = mp.muse_paths(tmp_path / "run")
+    assert mp.warehouse_snapshots(run["db"]) == ["2026-10-14"]
+    assert not list((tmp_path / "run").glob("08_*"))
+
+
+def test_cli_exits_nonzero_on_empty_snapshot(monkeypatch):
+    def empty(**kwargs):
+        raise mp.EmptySnapshotError("0 postings fetched for 2026-11-24, no snapshot written")
+    monkeypatch.setattr(mp, "run_pipeline", empty)
+    assert mp.main(["--new-snapshot", "--allow-live-fetch", "--output-dir", "unused"]) == 2

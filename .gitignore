@@ -11,6 +11,7 @@ outputs/*
 !frontend/package-lock.json
 !frontend/tsconfig.json
 !assets/final_report_format/figures/grouped_confusion_source.json
+!assets/final_report_format/figures/feature_importance_source.json
 
 # Secrets — real API credentials live only in .env (template: .env.example)
 .env

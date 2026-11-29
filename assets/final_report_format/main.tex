@@ -1,8 +1,6 @@
 \documentclass[sigconf,nonacm]{acmart}
 
-\settopmatter{printacmref=false}
-\renewcommand\footnotetextcopyrightpermission[1]{}
-\pagestyle{plain}
+\settopmatter{printacmref=false, printccs=false, printfolios=true}
 
 \title{Mining Job Market Data for Career Path Intelligence and Salary Prediction}
 \subtitle{CSCI 5502: Data Mining Final Report}
@@ -21,41 +19,23 @@
   \state{Colorado}
   \country{USA}}
 
-\renewcommand{\shortauthors}{Alluri and Kanaparthi}
-
 \begin{abstract}
-SkillMap studies skill co-occurrence, job-role structure, and salary tiers in 34,179 LinkedIn job postings with salaries, stored as 436,441 job--skill facts in a star-schema warehouse. Apriori finds 62 rules with confidence above 0.5 and lift above 1.5; jobs listing Python and engineering are 81\% High tier against a 33\% base rate. A salary-tier classifier selected only by training cross-validation reaches macro F1 0.696 (95\% interval 0.685--0.707) and ROC--AUC 0.870 on 6,836 held-out jobs whose descriptions never appear in training. The AUC target of 0.80 is met; the F1 target of 0.75 is missed, mostly because Mid-tier postings are confused with both neighbours (Mid F1 0.570). Clustering does not reveal distinct role archetypes: the best silhouette is 0.19 against a 0.50 target. On cached external postings, the historical model scores 0.580 accuracy on Adzuna, below the 0.621 obtained by always predicting High, and only one of twenty training rules is confirmed on The Muse. The findings support descriptive skill--salary patterns and moderate within-source prediction, but not stable role clusters or external generalization.
+SkillMap studies skill co-occurrence, job-role structure, and salary tiers in 34,179 LinkedIn job postings with salaries. Apriori finds 62 skill rules that pass the support, confidence, and lift filters. Jobs listing Python and engineering are 81\% High tier, against a 33\% base rate. A salary-tier classifier, selected by training cross-validation only, reaches ROC--AUC 0.870 and macro F1 0.696 on held-out jobs. It meets the AUC target of 0.80 but misses the F1 target of 0.75, mainly because Mid-tier jobs are confused with both neighboring tiers. Clustering finds no distinct role archetypes; the best silhouette is 0.19, against a target of 0.50. On cached Adzuna postings, the earlier saved model is less accurate than always predicting High, and only one of twenty training rules is confirmed on The Muse. The results support descriptive skill--salary patterns and moderate prediction within one source, but not stable role clusters or transfer to other sources.
 \end{abstract}
 
 
-\begin{CCSXML}
-<ccs2012>
- <concept>
-  <concept_id>10002951.10003260</concept_id>
-  <concept_desc>Information systems~Data mining</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
- <concept>
-  <concept_id>10010147.10010257</concept_id>
-  <concept_desc>Computing methodologies~Machine learning</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
-</ccs2012>
-\end{CCSXML}
-
-\ccsdesc[500]{Information systems~Data mining}
-\ccsdesc[500]{Computing methodologies~Machine learning}
-\keywords{job market analysis, skill mining, association rules, classification, clustering, salary prediction, live validation}
+\keywords{job market analysis, skill mining, association rules, classification, clustering, salary prediction, external validation}
 
 \begin{document}
 \maketitle
+\pagestyle{plain}
 
 \section{Introduction}
 Online job boards make it easy to search individual openings, but they do not directly show patterns across large collections of postings. A student or job seeker may want to know which skills commonly appear together, whether different job titles share similar skill requirements, or how those patterns relate to compensation. Finding these relationships manually is difficult because the information is distributed across many separate listings.
 
 SkillMap connects skills, role patterns, and salary through a historical mining pipeline and a separate cached-source validation branch. We retain three research questions: (1) which skills consistently appear together and are associated with higher compensation, (2) whether distinct role archetypes emerge beyond traditional job titles, and (3) whether salary tier can be predicted reliably from job-posting features alone. Here, ``associated with'' is descriptive; the data cannot establish a causal return to learning a skill.
 
-\subsection{Completed Contributions}
+\subsection{Contributions}
 The study contributes (1) a cleaned, warehoused cohort with a 245-skill vocabulary shared by all mining tasks; (2) association rules and their association with the High salary tier; (3) a salary-tier classifier whose model is chosen by training cross-validation only and assessed once on description-disjoint held-out jobs; (4) clustering and outlier analyses with a robustness sweep; and (5) checks of the rules and the model on cached Adzuna and The Muse postings. Every number in this report was regenerated on November 24, 2026 from the committed code; the classifier re-run reproduced the earlier assessment exactly. We report missed targets with their causes rather than tuning toward them.
 
 \section{Related Work}
@@ -95,7 +75,7 @@ The saved preprocessing excludes 87,776 rows without usable salary, 15 non-USD r
 
 Existing vendor-normalized annual salary is preserved. The implemented missing-only fallback multiplies the available minimum/maximum midpoint, or median, by 2,080 for hourly, 52 for weekly, 26 for biweekly, 12 for monthly, or 1 for yearly pay. Unknown periods do not imply annual pay. No currency conversion or inferred work-hours adjustment is performed. The saved cohort required zero annualization fills and zero experience-median target imputations; the final investigations do not impute targets. Auditing 36,073 comparable raw salaries found no vendor-versus-formula discrepancy above one cent.
 
-Labels remain Low $\leq\$62,400$, Mid $>\$62,400$ and $\leq\$109,200$, and High $>\$109,200$. These boundaries originated from exact one-third/two-thirds quantiles of the globally processed cohort before splitting. They are frozen task definitions, not training-fold estimates or independently derived labels. Salary and salary-derived predictors are excluded from classification. Missing target exclusion can bias the studied population; title-based family diagnostics do not correct that selection bias.
+Labels remain Low $\leq$ \$62,400, Mid $>$ \$62,400 and $\leq$ \$109,200, and High $>$ \$109,200. These boundaries originated from exact one-third/two-thirds quantiles of the globally processed cohort before splitting. They are frozen task definitions, not training-fold estimates or independently derived labels. Salary and salary-derived predictors are excluded from classification. Missing target exclusion can bias the studied population; title-based family diagnostics do not correct that selection bias.
 
 \subsection{Skill Extraction and Warehouse}
 Regex matching includes spelling variants, synonym merging, and nested-phrase handling. A historical six-term correction reduced unrelated senses of driving, organization, supervision, security, reporting, and Excel. Mean detected skills fell from 11.5 to 11.1, and the historical general-rule count fell from 91 to 62. Benefits and development opportunities can still be mistaken for requirements.

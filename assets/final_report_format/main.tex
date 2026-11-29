@@ -98,14 +98,9 @@ Existing vendor-normalized annual salary is preserved. The implemented missing-o
 Labels remain Low $\leq\$62,400$, Mid $>\$62,400$ and $\leq\$109,200$, and High $>\$109,200$. These boundaries originated from exact one-third/two-thirds quantiles of the globally processed cohort before splitting. They are frozen task definitions, not training-fold estimates or independently derived labels. Salary and salary-derived predictors are excluded from classification. Missing target exclusion can bias the studied population; title-based family diagnostics do not correct that selection bias.
 
 \subsection{Skill Extraction and Warehouse}
-Regex matching includes spelling variants, synonym merging, and nested-phrase handling. A historical six-term correction reduced unrelated senses of driving, organization, supervision, security, reporting, and Excel. Mean detected skills fell from 11.5 to 11.1, and the historical general-rule count fell from 91 to 62. Benefits and development opportunities can still be mistaken for requirements. The later context prototype is not adopted because no independent accuracy labels are available.
+Regex matching includes spelling variants, synonym merging, and nested-phrase handling. A historical six-term correction reduced unrelated senses of driving, organization, supervision, security, reporting, and Excel. Mean detected skills fell from 11.5 to 11.1, and the historical general-rule count fell from 91 to 62. Benefits and development opportunities can still be mistaken for requirements.
 
-SQLite stores one fact row per job--skill relationship, with location, company, time, and industry dimensions. The one-row-per-job view \texttt{v\_jobs} contains 34,179 jobs; salaries must be aggregated through this view rather than over repeated facts. Final read-only checks confirm 436,441 historical facts and exact agreement between the view and retained salary/tier values. Live tables remain separate.
-
-\subsection{Versioned Salary Lineage}
-An optional exporter, \texttt{scripts/export\_salary\_lineage.py}. It copies canonical and original source salary strings, records source-file hashes and logical CSV record pointers, and identifies exact raw repost-key groups. All 34,179 retained IDs link to source records. Salary estimate/advertisement status is explicitly unknown for LinkedIn; neither the code nor the paper infers it. Raw group sizes precede filtering and are not deletion counts.
-
-Two independent exports are byte-identical (about 2.1 MB compressed). The exporter changes no dataset, warehouse schema, model, or deduplication rule; it makes the salary labels auditable but does not improve prediction.
+SQLite stores one fact row per job--skill pair (436,441 rows), with location, company, time, and industry dimensions. The view \texttt{v\_jobs} has one row per job (34,179); salary aggregates use it. External-source tables are stored separately. An optional script (\texttt{scripts/\allowbreak export\_salary\_lineage.py}) links all 34,179 salaries back to their source records.
 
 \section{System Architecture}
 Figure~\ref{fig:architecture} retains the original two-branch design. Historical ingestion, cleaning, and warehousing feed the mining tasks. A separate branch applies fixed historical vocabulary, rules, and the historical trained model to cached external postings. The diagram represents the implemented acquisition/validation flow; final validation reuses the caches rather than making API requests. The salary benchmark is descriptive, not classifier training data. The lineage exporter is an optional read-only audit of historical inputs and is not a new training stage.
@@ -246,32 +241,25 @@ F1 Low / Mid / High & & 0.779 / 0.570 / 0.738 \\
 \label{fig:confusion}
 \end{figure}
 
-\paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} and Figure~\ref{fig:importance} come from the earlier stratified 80/20 evaluation, re-run on November 24 with the current code. That test split was inspected during development, so these scores are exploratory and are not the reported result. They are shown because they compare six model types on one split. Training CV now picks the tuned XGBoost with title and company terms (CV macro F1 0.725), which also scores highest on the split, and ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs. The strongest features are education and industry signals (``high school diploma'', Retail), experience level, and technical skills such as engineering, Python, and AWS.
+\paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} compares six model types on an earlier stratified 80/20 split. That split was inspected during development, so its scores are exploratory. Training CV on the split also picks XGBoost with title and company terms (CV macro F1 0.725), which scores highest on the test split as well. Ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs.
 
 \begin{table}[t]
-\caption{Earlier exploratory six-model comparison (stratified 80/20 split inspected during development), re-run with the current code. The first row was 0.7273 / 0.6139 / 0.8921 in the November 1 run; the difference comes from a November 15 refactor (single-thread fits, rebuilt text pipeline), not from tuning.}
+\caption{Earlier exploratory comparison of six models on a stratified 80/20 split inspected during development.}
 \label{tab:sixmodel}
 \centering\small
-\begin{tabular}{lrrr}
+\begin{tabular}{lrr}
 \toprule
-Model & Macro F1 & Mid F1 & AUC \\
+Model & Macro F1 & ROC--AUC \\
 \midrule
-XGBoost + title/company TF--IDF & 0.7283 & 0.6155 & 0.8923 \\
-Random Forest & 0.7047 & 0.5939 & 0.8724 \\
-XGBoost & 0.6793 & 0.5577 & 0.8579 \\
-Logistic IT (ordinal) & 0.6413 & 0.4822 & 0.8197 \\
-Logistic Regression & 0.6282 & 0.4891 & 0.8147 \\
-Ordinal Ridge & 0.6062 & 0.5583 & 0.8173 \\
+XGBoost + title/company TF--IDF & 0.7283 & 0.8923 \\
+Random Forest & 0.7047 & 0.8724 \\
+XGBoost & 0.6793 & 0.8579 \\
+Logistic IT (ordinal) & 0.6413 & 0.8197 \\
+Logistic Regression & 0.6282 & 0.8147 \\
+Ordinal Ridge & 0.6062 & 0.8173 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/feature_importance_historical.pdf}
-\caption{Top 20 features of the earlier exploratory XGBoost model, November 24 re-run (share of total gain). Not an explanation of the CV-selected model.}
-\label{fig:importance}
-\end{figure}
 
 \subsection{Clustering and Outliers}
 Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target, but 29.1\% of jobs are noise and one cluster holds 99.9\% of the rest. The silhouette target of 0.50 is missed by every setting tested. The robustness sweep confirms this: the best mean cosine silhouette is 0.120 (SVD, $k=5$), and agreement between seeds falls to an adjusted Rand index of 0.56 at $k=7$. Multi-hot skill vectors are sparse, and general skills such as management and communication, the most connected nodes in the skill network, link almost every group, so jobs form a continuum rather than islands (Figure~\ref{fig:pca}). Of 34,179 jobs, 268 have no matched skill and are left out of the fits.
@@ -286,39 +274,11 @@ Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with 
 The three K-Means groups are still useful summaries. Data, Tech \& Engineering (6,087 jobs) has mean salary \$132,137 and is 64\% High tier; Finance, Compliance \& Administration (10,604) has \$99,902 and 34\%; Sales, Retail \& Customer Service (17,220) has \$81,892 and 22\%. Isolation Forest flags 342 jobs, as fixed by its 1\% contamination. Flagged jobs list 30.1 skills on average against 11.1 overall, and the anomaly score correlates 0.954 with skill count, so the detector mainly finds unusually long skill lists, not salary errors.
 
 \subsection{Cached-Source Transfer}
-Table~\ref{tab:live} reports recalculated cached Adzuna performance. On 1,149 records from 660 employers, accuracy is 0.579634 and macro F1 is 0.464431. Employer-bootstrap 95\% intervals are [0.540444, 0.612650] for accuracy and [0.424557, 0.495394] for macro F1. Estimated-salary records number 1,092; only 57 are advertised. Their respective accuracies are 0.585165 and 0.473684. The advertised subset is too small and selected to establish general external accuracy.
+On 1,149 records from 660 employers, accuracy is 0.579634 and macro F1 is 0.464431. Employer-bootstrap 95\% intervals are [0.540444, 0.612650] for accuracy and [0.424557, 0.495394] for macro F1. Estimated-salary records number 1,092; only 57 are advertised. Their respective accuracies are 0.585165 and 0.473684. The advertised subset is too small and selected to establish general external accuracy.
 
-\begin{table}[t]
-\caption{Cached Adzuna comparisons on the same 1,149 records. Always-High is a descriptive evaluation-label oracle.}
-\label{tab:live}
-\centering\small
-\begin{tabular}{p{0.48\columnwidth}rr}
-\toprule
-Predictor & Accuracy & Macro F1 \\
-\midrule
-Historical saved classifier & 0.579634 & 0.464431 \\
-Training-majority Low & 0.067015 & 0.041871 \\
-Always-High oracle & 0.620540 & 0.255281 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The classifier has lower accuracy than the High oracle but higher macro F1. Short Adzuna snippets and estimated labels limit comparability with full historical descriptions. These are cached predictions of the historical model, so they do not directly test the corrected grouped model.
+On the same records, always predicting High scores accuracy 0.621 and macro F1 0.255, and always predicting the training majority (Low) scores 0.067 and 0.042. The classifier has lower accuracy than the High oracle but higher macro F1. Short Adzuna snippets and estimated labels limit comparability with full historical descriptions. These are cached predictions of the historical model, so they do not directly test the corrected grouped model.
 
 Muse confirms one of twenty fixed rules on 1,372 eligible postings: PowerPoint $\rightarrow$ Excel. After capping employers at 25, 602 of 606 postings are eligible and a different rule, marketing $\rightarrow$ sales, confirms (also 1/20). The predeclared lower-support sensitivity confirms 3/20 and 4/20, respectively; it does not replace the primary threshold. Muse postings average 15.6 matched skills, against 2.0 for Adzuna snippets and 11.1 in training. The earlier figure of 2/20 predates the extraction fix. One dated snapshot per source cannot show a trend over time.
-
-\subsection{Negative Results Not Carried Forward}
-Earlier in the project we tested three further candidates against acceptance gates fixed before their results: removing company-name terms from the classifier, up-weighting the Mid tier, and a low-support rule set of purely technical skill pairs. Each failed its gate. A context-aware skill extractor, meant to separate benefits from requirements, was built but could not be validated without independent labels. The code and outputs of these experiments were not preserved, so we report only that they failed and use none of their numbers.
-
-\section{Answers to the Research Questions}
-\subsection{Q1: Which skills consistently appear together and are associated with higher compensation?}
-Within the LinkedIn source, yes. Sixty-two rules pass all filters, led by office-software, finance, and engineering--design--development groupings. Jobs combining computer science, Python, engineering, and design are 81--83\% High tier against 33\% overall. These are associations, not causal premiums, and they transfer poorly: the October 14 Muse snapshot confirms only 1 of the 20 top training rules (PowerPoint $\rightarrow$ Excel), a different single rule when each employer is capped at 25 postings, and none of the 20 reappear in the Adzuna snippets.
-
-\subsection{Q2: Do distinct role archetypes emerge beyond titles?}
-Not under the representations we tested. Every silhouette is at most 0.19 against the 0.50 target, DBSCAN puts 99.9\% of clustered jobs in one group, and seed agreement drops at higher $k$. Three broad profiles are still informative: technical roles average \$132,137 and are 64\% High tier, while sales, retail, and service roles average \$81,892 and are 22\% High tier.
-
-\subsection{Q3: Can salary tier be predicted reliably from posting features alone?}
-Moderately within the source, not reliably outside it. The CV-selected model meets the AUC target (0.870) but misses the F1 target (0.696 against 0.75), because Mid-tier postings are confused with both neighbours. On cached Adzuna postings the historical model reaches 0.580 accuracy, below the 0.621 of always predicting High, although its macro F1 (0.464) is higher than that rule's 0.255. The external miss has three causes: Adzuna returns snippets with 2.0 matched skills per posting against 11.1 in training; 1,092 of 1,149 Adzuna salaries are Adzuna's own estimates; and Adzuna lacks the experience, company-size, and industry fields the model uses.
 
 \section{Discussion and Limitations}
 \subsection{Evaluation and Generalization}\label{sec:limits}
@@ -327,35 +287,27 @@ Selecting the model by training CV and fitting all preprocessing inside folds re
 External checks are weak tests. Adzuna labels are mostly estimates and only 57 are advertised; The Muse has no salary at all and tests only the fixed rules. Each external source has one snapshot, from October 14, 2026. A second Muse snapshot was attempted on November 24, 2026 and failed: the pipeline received HTTP 404 for all four categories, and a later manual curl retest returned HTTP 403 with a Cloudflare challenge page (``Just a moment...''). The cause of the 404 was not determined; the 403 is consistent with automated requests being blocked. All Muse results come from the single October 14, 2026 snapshot, and the failed call log is kept as evidence. Source, employer mix, and description length all differ between datasets, so differences cannot be read as market trends over time, and nothing here establishes a causal effect of any skill.
 
 \subsection{Extraction and Structure}
-Regex matching cannot tell a required skill from an offered one: ``we provide training'' and ``you will deliver training'' look the same. Correcting six known false senses reduced the rule count from 91 to 62, which shows how sensitive mining is to extraction noise. Weak clustering and skill-count-driven outliers limit what the unsupervised results can support.
+Regex matching cannot tell a required skill from an offered one: ``we provide training'' and ``you will deliver training'' look the same. Correcting six known false senses reduced the rule count from 91 to 62, which shows how sensitive mining is to extraction noise. A context-aware extractor was prototyped but not adopted because no labeled spans exist to validate it. Weak clustering and skill-count-driven outliers limit what the unsupervised results can support.
 
 \subsection{Differences from the Proposal}
-Three parts of the implementation differ from the project proposal. First, the proposal listed Apriori and FP-Growth for association mining; the code uses only Apriori from mlxtend, and no FP-Growth results are reported. Second, the proposal listed spaCy and NLTK for skill extraction; neither library is used. Skills are found by regular-expression matching against a fixed 245-skill vocabulary (the 200 most frequent skills in the LinkedIn jobs-and-skills dataset plus 45 further technical skills). Spelling variants and synonyms are merged, longer phrases are matched before the shorter skills they contain, ambiguous terms such as R and Go require surrounding context, and exclusion patterns remove known false senses such as ``social security'' and ``reporting to''. The only text features in the classifier are TF--IDF weights of at most 50 job-title terms and 30 company-name terms. Third, the Data Science Salaries 2020--2025 dataset is used only as a salary benchmark during preprocessing. The \texttt{benchmark\_ds\_salaries} function keeps rows with a US company location and full-time employment, computes their 33rd and 66th percentile salaries in US dollars, and reports the share of those rows that falls in each LinkedIn salary tier. It also compares median salary by experience level, mapping EN, MI, SE, and EX to Entry, Associate, Mid-Senior, and Director, against the LinkedIn cohort. These figures appear only in the Stage~2 preprocessing summary. The dataset does not set the tier cutoffs and is not used for training or evaluation.
+Three parts of the implementation differ from the project proposal.
+\begin{enumerate}
+\item \textbf{Association mining.} The proposal listed Apriori and FP-Growth. Only Apriori (mlxtend) was run, so no FP-Growth results are reported.
+\item \textbf{Skill extraction.} The proposal listed spaCy and TF--IDF for skill extraction. Skills are instead matched by regular expressions against a fixed 245-skill vocabulary, with synonym merging and context exclusions; TF--IDF is used only for job-title and company-name features in the classifier.
+\item \textbf{Salary benchmark.} The Data Science Salaries 2020--2025 dataset is used only as a salary benchmark in preprocessing. It does not set the tier cutoffs and is not used for training or evaluation.
+\end{enumerate}
 
 \section{Future Work}
 Independently labelled skill spans, including implied skills, would let the extractor be measured and improved. A fair external salary test needs advertised salaries and the same fields the model uses. Resolving employer aliases and near-duplicate templates would allow employer-disjoint evaluation. Role structure may appear with richer representations, such as sentence embeddings of full descriptions, judged by stability across resamples rather than by two-dimensional plots. Change over time needs repeated snapshots of the same source; a second Muse snapshot attempted on November 24, 2026 failed (Section~\ref{sec:limits}). Re-fetching would need The Muse's permission, or an API key if one is issued.
 
-\section{Reproducibility}
-All code is in the project repository. The final run on November 24, 2026 writes every evaluation output to a new local directory, here called RUN, outside the canonical data and outputs. \texttt{scripts/build\_final\_facts.py} combines those outputs with the saved stage outputs into a fact sheet that lists every number in this report with its source file and SHA-256 hash. Seeds are 42 for the pipeline and live bootstraps, 2026 and 2027 for the outer and inner CV splits, and 2028 for the classifier bootstrap. The classifier step fits ten single-thread models in about one minute; the other steps only read saved artifacts. From the repository root:
-\begin{verbatim}
-python -m scripts.check_data_quality --root . \
-  --out RUN/data_quality
-python -m scripts.evaluate_grouped_classification \
-  --root . --out-dir RUN/classifier \
-  --groups RUN/data_quality/group_candidates.csv
-python -m scripts.build_rule_views --root . \
-  --out RUN/rule_views
-python -m scripts.check_cluster_robustness --root . \
-  --out-dir RUN/cluster_robustness
-python -m scripts.validate_cached_live --root . \
-  --out RUN/live --fetch-date 2026-10-14
-python -m scripts.build_final_facts --root . \
-  --run-dir RUN --live RUN/live --out facts.md
-\end{verbatim}
-The repository's 157 automated tests pass locally (Python 3.14) and in the GitHub Actions workflow (Python 3.12).
-
 \section{Conclusion}
-SkillMap turns 34,179 salaried job postings into a warehouse, a set of skill rules, a salary-tier classifier, and cluster profiles, and it checks them against two other job sources. Skill combinations associated with high pay are clear within the source: technical groupings around computer science, Python, and engineering are about two and a half times as likely to be High tier. Salary tier can be ranked well (AUC 0.870) but not classified to the 0.75 F1 target (0.696), because the middle tier overlaps both neighbours. Skills do not form distinct role clusters, and neither the rules nor the model transfers well to other sources. These limits, stated with their causes, are the main findings alongside the patterns themselves.
+SkillMap mined 34,179 salaried LinkedIn postings to answer three research questions.
+
+\textbf{Q1: Which skills appear together and go with higher pay?} Skills co-occur consistently. Sixty-two rules pass support 0.05, confidence 0.5, and lift 1.5. The strongest are PowerPoint $\rightarrow$ Excel (lift 6.11) and accounting $\leftrightarrow$ finance (lift 5.54). Rules built from computer science, Python, engineering, and design have 81--83\% High-tier jobs, against a 33\% base rate. These patterns hold within one source; on The Muse, only 1 of the top 20 rules is confirmed.
+
+\textbf{Q2: Do distinct role archetypes exist?} No distinct archetypes emerge. The best silhouette is 0.19, against a target of 0.50. The three K-Means profiles (technical, finance and administration, sales and service) summarize a continuum of skill profiles.
+
+\textbf{Q3: Can salary tier be predicted from posting features?} Salary tier is predicted moderately well within the source. The selected model meets the AUC target (0.870) but misses the macro F1 target (0.696 against 0.75), mainly on the Mid tier. On Adzuna, the earlier saved model's accuracy (0.580) is below that of always predicting High (0.621).
 
 \begin{thebibliography}{18}
 \bibitem{han2023}

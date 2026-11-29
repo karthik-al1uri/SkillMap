@@ -184,12 +184,12 @@ python $\rightarrow$ design & 0.055 & 0.602 & 1.70 & 766 & 0.809 \\
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.78\textwidth]{figures/skill_network_verified.png}
-\caption{Skill co-occurrence network. Pairs meet 5\% support; drawn edges also have lift at least 1.2. Node area shows prevalence; edge width shows lift.}
+\includegraphics[width=\columnwidth]{figures/skill_network_top40.pdf}
+\caption{The 40 skill pairs with the highest lift (lift $\geq 1.38$) among the 162 pairs with support $\geq 0.05$. Node area shows prevalence, edge width shows lift, and the 10 most connected skills are labeled.}
 \label{fig:skillnetwork}
-\end{figure*}
+\end{figure}
 
 \subsection{Salary-Tier Classification}
 The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 for XGBoost, 0.669 for nominal logistic regression, and 0.643 for ordinal logistic regression, so XGBoost is chosen before the held-out jobs are scored. On the 6,836 held-out jobs, it reaches macro F1 0.696 (95\% interval 0.685--0.707), ROC--AUC 0.870 (0.864--0.876), and accuracy 0.701 (Table~\ref{tab:classification}). The AUC target is met. The F1 target of 0.75 is missed, and the whole interval lies below it.
@@ -225,7 +225,7 @@ F1 Low / Mid / High & 0.779 / 0.570 / 0.738 \\
 \label{fig:confusion}
 \end{figure}
 
-\paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} compares six model types on the earlier stratified 80/20 split. That split was inspected during development, so its scores are exploratory. Training CV on the split also picks XGBoost with title and company terms (CV macro F1 0.725), which scores highest on the test split as well. Ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs.
+\paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} compares six model types on the earlier stratified 80/20 split. That split was inspected during development, so its scores are exploratory. Training CV on the split also picks XGBoost with title and company terms (CV macro F1 0.725), which scores highest on the test split as well. Ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs. The strongest features of the earlier model are the skill ``high school diploma'', the Retail industry, experience level, and technical skills such as engineering, Python, and AWS (Figure~\ref{fig:importance}).
 
 \begin{table}[t]
 \caption{Earlier exploratory comparison of six models on a stratified 80/20 split inspected during development.}
@@ -245,15 +245,22 @@ Ordinal Ridge & 0.6062 & 0.8173 \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/feature_importance_top10.pdf}
+\caption{Top 10 features of the earlier exploratory model by share of total gain; the labels mix skills, an industry (retail), job-title words (accountant, engineer), and experience level. This is the earlier exploratory model, not an explanation of the selected model.}
+\label{fig:importance}
+\end{figure}
+
 \subsection{Clustering and Outliers}
 Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target. However, 29.1\% of jobs are noise, and one cluster holds 99.9\% of the rest. Every setting tested misses the silhouette target of 0.50. In the robustness check, the best mean cosine silhouette is 0.120 (SVD, $k=5$), and seed agreement falls to an adjusted Rand index of 0.56 at $k=7$. General skills such as management and communication, the most connected nodes in the skill network, are shared across groups (Figure~\ref{fig:skillnetwork}). The jobs form a continuum rather than separate groups (Figure~\ref{fig:pca}). The 268 jobs with no matched skill are left out of the fits.
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/cluster_pca_verified.png}
-\caption{PCA projection of 8,000 sampled jobs coloured by K-Means cluster. The two components explain 9.5\% of variance; separation must be judged in the full space.}
+\includegraphics[width=\columnwidth]{figures/cluster_pca_kmeans.pdf}
+\caption{PCA projection of 8,000 sampled jobs, colored by K-Means cluster ($k = 3$). The two components explain 9.5\% of variance.}
 \label{fig:pca}
-\end{figure*}
+\end{figure}
 
 The three K-Means groups are still useful summaries. Data, Tech \& Engineering (6,087 jobs) has mean salary \$132,137 and is 64\% High tier. Finance, Compliance \& Administration (10,604 jobs) has \$99,902 and 34\%, and Sales, Retail \& Customer Service (17,220 jobs) has \$81,892 and 22\%. Isolation Forest flags 342 jobs, the 1\% set by its contamination parameter. Flagged jobs list 30.1 skills on average, against 11.1 overall, and the anomaly score has Spearman correlation 0.954 with skill count. The detector therefore mainly flags unusually long skill lists.
 

@@ -5,7 +5,7 @@ inline (`thebibliography`), so no BibTeX file is needed.
 
 ## Compile on Overleaf
 
-1. Zip this folder (`main.tex`, `figures/`; the README, `generate_figures.py` and the JSON files are optional).
+1. Zip this folder (`main.tex`, `figures/`; the README, the two scripts and the JSON files are optional).
 2. Overleaf → New Project → Upload Project → choose the zip.
 3. Menu → Compiler: pdfLaTeX. `acmart` is part of TeX Live, so nothing else is needed.
 4. Recompile twice so references and figure numbers settle, then check the log for undefined
@@ -17,16 +17,21 @@ All paths in `main.tex` are relative (`figures/...`).
 
 | File | Source |
 |---|---|
-| `architecture.png` | Original pipeline diagram |
-| `skill_network_verified.png` | Copy of `outputs/04_skill_network.png` (post-fix) |
-| `cluster_pca_verified.png` | Copy of `outputs/06_clusters_pca.png` (post-fix) |
+| `architecture.png` | Pipeline diagram, exported from `diagrams_v2/skillmap_high_level_v3.drawio` |
+| `skill_network_top40.pdf` | `generate_figures.py` from `network_source.json` (40 highest-lift pairs among the 162 with support >= 0.05) |
+| `cluster_pca_kmeans.pdf` | `generate_figures.py` from `pca_source.json` (PCA of the fixed 8,000-job sample, saved K-Means labels) |
 | `grouped_confusion.pdf` | `generate_figures.py` from `grouped_confusion_source.json` (CV-selected model, 2026-11-24 run) |
-| `feature_importance_historical.pdf` | `generate_figures.py` from `feature_importance_source.json` (earlier exploratory model, `outputs/05_best_model.pkl`) |
+| `feature_importance_top10.pdf` | `generate_figures.py` from `feature_importance_source.json` (earlier exploratory model, top 10) |
 | `cluster_pca.png`, `skill_network.png`, `feature_importance.png` | Original pre-fix versions, kept but not used |
 
-Regenerate the two PDF figures with `python -B generate_figures.py`. It needs only matplotlib
+The replaced 2026-11-24 figures (`skill_network_verified.png`, `cluster_pca_verified.png`,
+`feature_importance_historical.pdf`) are kept outside the repository in `../SkillMap-extras/old_figures/`.
+
+Regenerate the four PDF figures with `python -B generate_figures.py`. It needs only matplotlib
 and numpy, with no data, model or network. Each JSON input records the SHA-256 of the file it
-was taken from.
+was taken from. `network_source.json` and `pca_source.json` are rebuilt from the saved outputs with
+`.venv/bin/python -B assets/final_report_format/extract_figure_sources.py` (run from the repository
+root; it reads `data/processed/cleaned_jobs.csv` and `outputs/06_cluster_labels.csv` and writes nothing else).
 
 ## Numbers
 

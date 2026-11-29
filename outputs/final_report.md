@@ -1,3 +1,5 @@
+> **Superseded by `assets/final_report_format/main.tex`.** This November 1 draft is kept for history only; do not cite its numbers.
+
 # SkillMap: Mining Skill Co-occurrence, Role Archetypes, and Salary Tiers from LinkedIn Job Postings
 
 **Authors:** Karthik Alluri, Shashidhar Reddy Kanaparthi · CSCI 5502 Data Mining, University of Colorado Boulder, Fall 2026

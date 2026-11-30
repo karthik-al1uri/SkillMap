@@ -15,23 +15,30 @@ All paths in `main.tex` are relative (`figures/...`).
 
 ## Figures
 
-| File | Source |
-|---|---|
-| `architecture.png` | Pipeline diagram, exported from `diagrams_v2/skillmap_high_level_v3.drawio` |
-| `skill_network_top40.pdf` | `generate_figures.py` from `network_source.json` (40 highest-lift pairs among the 162 with support >= 0.05) |
-| `cluster_pca_kmeans.pdf` | `generate_figures.py` from `pca_source.json` (PCA of the fixed 8,000-job sample, saved K-Means labels) |
-| `grouped_confusion.pdf` | `generate_figures.py` from `grouped_confusion_source.json` (CV-selected model, 2026-11-24 run) |
-| `feature_importance_top10.pdf` | `generate_figures.py` from `feature_importance_source.json` (earlier exploratory model, top 10) |
-| `cluster_pca.png`, `skill_network.png`, `feature_importance.png` | Original pre-fix versions, kept but not used |
+Figures 2-5 are exported by the figure cell at the end of notebooks 04, 05 and 06. Each cell
+writes a vector PDF (used by `main.tex`) and a 300 dpi PNG to the folder in
+`SKILLMAP_FIGURES_DIR`, which defaults to `assets/final_report_format/figures/`. The plotting code
+lives only in those cells. The palette is muted blue, orange, green, purple and gray, and the
+figures have no titles.
 
-The replaced 2026-11-24 figures (`skill_network_verified.png`, `cluster_pca_verified.png`,
-`feature_importance_historical.pdf`) are kept outside the repository in `../SkillMap-extras/old_figures/`.
+| File | Report figure | Notebook | Source |
+|---|---|---|---|
+| `architecture.png` | 1 | — | Pipeline diagram, exported from `diagrams_v2/skillmap_high_level_v3.drawio` |
+| `skill_network.pdf` / `.png` | 2 | 04 | 40 highest-lift pairs among the 162 with support >= 0.05 (31 skills, all labeled); colors are greedy-modularity groups on those 40 pairs |
+| `grouped_confusion.pdf` / `.png` | 3 | 05 | Grouped-CV classifier on 6,836 held-out jobs, read from `outputs/final_run_2026-11-24/classifier/report.json` |
+| `feature_importance.pdf` / `.png` | 4 | 05 | Top 10 features of the earlier exploratory model (XGBoost + title & company TF-IDF), colored by feature type |
+| `cluster_pca.pdf` / `.png` | 5 | 06 | PCA of the fixed 8,000-job sample (seed 42) with the K-Means labels; outlines are half-mass density contours |
 
-Regenerate the four PDF figures with `python -B generate_figures.py`. It needs only matplotlib
-and numpy, with no data, model or network. Each JSON input records the SHA-256 of the file it
-was taken from. `network_source.json` and `pca_source.json` are rebuilt from the saved outputs with
-`.venv/bin/python -B assets/final_report_format/extract_figure_sources.py` (run from the repository
-root; it reads `data/processed/cleaned_jobs.csv` and `outputs/06_cluster_labels.csv` and writes nothing else).
+The figures in the repository come from running notebooks 04, 05 and 06 on 2026-11-29 in an
+isolated copy of the project (`../SkillMap-extras/figure_run_2026-11-29/`), so the canonical
+`outputs/` folder was not written. Earlier figure versions are kept outside the repository in
+`../SkillMap-extras/old_figures/`.
+
+The JSON files in `figures/` (`network_source.json`, `pca_source.json`,
+`grouped_confusion_source.json`, `feature_importance_source.json`) hold the data behind the
+figures, with the SHA-256 of each file they were taken from. `generate_figures.py` and
+`extract_figure_sources.py` are the older scripts that drew the earlier grayscale versions from
+those files under the old file names; `main.tex` no longer uses their output.
 
 ## Numbers
 

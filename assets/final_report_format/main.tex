@@ -184,12 +184,12 @@ python $\rightarrow$ design & 0.055 & 0.602 & 1.70 & 766 & 0.809 \\
 \end{tabular}
 \end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/skill_network_top40.pdf}
-\caption{The 40 skill pairs with the highest lift (lift $\geq 1.38$) among the 162 pairs with support $\geq 0.05$. Node area shows prevalence, edge width shows lift, and the 10 most connected skills are labeled.}
+\includegraphics[width=\textwidth]{figures/skill_network.pdf}
+\caption{Skill co-occurrence network. Each node is a skill; node size shows prevalence, color shows groups of densely connected skills, and line width shows lift for the 40 highest-lift pairs (lift at least 1.38).}
 \label{fig:skillnetwork}
-\end{figure}
+\end{figure*}
 
 \subsection{Salary-Tier Classification}
 The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 for XGBoost, 0.669 for nominal logistic regression, and 0.643 for ordinal logistic regression, so XGBoost is chosen before the held-out jobs are scored. On the 6,836 held-out jobs, it reaches macro F1 0.696 (95\% interval 0.685--0.707), ROC--AUC 0.870 (0.864--0.876), and accuracy 0.701 (Table~\ref{tab:classification}). The AUC target is met. The F1 target of 0.75 is missed, and the whole interval lies below it.
@@ -218,10 +218,10 @@ F1 Low / Mid / High & 0.779 / 0.570 / 0.738 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.9\columnwidth]{figures/grouped_confusion.pdf}
-\caption{Confusion matrix of the selected model on 6,836 held-out jobs; cells give counts and the share of each actual tier.}
+\includegraphics[width=\columnwidth]{figures/grouped_confusion.pdf}
+\caption{Confusion matrix on 6,836 held-out jobs. Cells show counts and the share of each actual tier.}
 \label{fig:confusion}
 \end{figure}
 
@@ -245,20 +245,20 @@ Ordinal Ridge & 0.6062 & 0.8173 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/feature_importance_top10.pdf}
-\caption{Top 10 features of the earlier exploratory model by share of total gain; the labels mix skills, an industry (retail), job-title words (accountant, engineer), and experience level. This is the earlier exploratory model, not an explanation of the selected model.}
+\includegraphics[width=\columnwidth]{figures/feature_importance.pdf}
+\caption{Top 10 features of the earlier exploratory model by share of total gain, colored by feature type. This is not an explanation of the selected model.}
 \label{fig:importance}
 \end{figure}
 
 \subsection{Clustering and Outliers}
 Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target. However, 29.1\% of jobs are noise, and one cluster holds 99.9\% of the rest. Every setting tested misses the silhouette target of 0.50. In the robustness check, the best mean cosine silhouette is 0.120 (SVD, $k=5$), and seed agreement falls to an adjusted Rand index of 0.56 at $k=7$. General skills such as management and communication, the most connected nodes in the skill network, are shared across groups (Figure~\ref{fig:skillnetwork}). The jobs form a continuum rather than separate groups (Figure~\ref{fig:pca}). The 268 jobs with no matched skill are left out of the fits.
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/cluster_pca_kmeans.pdf}
-\caption{PCA projection of 8,000 sampled jobs, colored by K-Means cluster ($k = 3$). The two components explain 9.5\% of variance.}
+\includegraphics[width=\columnwidth]{figures/cluster_pca.pdf}
+\caption{PCA projection of 8,000 sampled jobs. Outlines enclose the densest regions of each K-Means cluster ($k = 3$); the clusters overlap heavily.}
 \label{fig:pca}
 \end{figure}
 

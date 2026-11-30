@@ -29,6 +29,17 @@ SkillMap studies skill co-occurrence, job-role structure, and salary tiers in 34
 \newcommand{\framedfig}[2]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
   \fcolorbox{black}{white}{\includegraphics[width=\dimexpr#1-1pt\relax]{#2}}}}
 
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\renewcommand{\bottomfraction}{0.6}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{dbltopnumber}{2}
+\setcounter{totalnumber}{4}
+
 \begin{document}
 \maketitle
 \pagestyle{plain}
@@ -90,7 +101,7 @@ Figure~\ref{fig:architecture} shows the two-branch design. Ingestion, cleaning, 
 
 \begin{figure*}[t]
 \centering
-\framedfig{\textwidth}{figures/architecture.png}
+\framedfig{\textwidth}{figures/Arch.png}
 \caption{Original pipeline architecture, retained because its historical-mining and external-validation branches remain applicable. API acquisition occurred previously; this final audit uses cached snapshots only. Role archetypes are a research question, not an established output.}
 \label{fig:architecture}
 \end{figure*}
@@ -154,16 +165,6 @@ Rule lift & $>1.5$ & $>1.5$ (all 62) & Met \\
 \end{tabular}
 \end{table}
 
-\subsection{Association Rules}
-Apriori finds 284 frequent itemsets and 62 rules that pass all three filters, so the lift target is met by construction. Table~\ref{tab:rules} lists the ten rules with the highest lift and the five whose jobs are most often High tier. The strongest dependencies are office-software and finance pairs; PowerPoint $\rightarrow$ Excel has lift 6.11 and confidence 0.92. Figure~\ref{fig:toprules} plots the lift of the eight strongest rules. The rules most associated with pay involve computer science, Python, engineering, and design. For example, 81.5\% of the 810 jobs that list both Python and engineering are High tier, against 33.3\% overall. Figure~\ref{fig:skillnetwork} shows the co-occurrence network. In the 0.02-support pass, no rule is made only of technical skills. The most common technical pair, Python with SQL, appears in 524 jobs (support 0.015), below that threshold.
-
-\begin{figure}[!t]
-\centering
-\framedfig{\columnwidth}{figures/top_rules.pdf}
-\caption{Lift of the eight association rules with the highest lift (support $\geq 0.05$, confidence $> 0.5$), from 1.81 to 6.11.}
-\label{fig:toprules}
-\end{figure}
-
 \begin{table*}[t]
 \caption{Top association rules (support $\geq0.05$, confidence $>0.5$, lift $>1.5$); ``High'' is the share of jobs containing the full itemset that are High tier (base rate 33.3\%).}
 \label{tab:rules}
@@ -200,6 +201,16 @@ python $\rightarrow$ design & 0.055 & 0.602 & 1.70 & 766 & 0.809 \\
 \caption{Skill co-occurrence network. Each node is a skill; node size shows prevalence, color shows groups of densely connected skills, and line width shows lift for the 40 highest-lift pairs (lift at least 1.38).}
 \label{fig:skillnetwork}
 \end{figure*}
+
+\begin{figure}[!tb]
+\centering
+\framedfig{\columnwidth}{figures/top_rules.pdf}
+\caption{Lift of the eight association rules with the highest lift (support $\geq 0.05$, confidence $> 0.5$), from 1.81 to 6.11.}
+\label{fig:toprules}
+\end{figure}
+
+\subsection{Association Rules}
+Apriori finds 284 frequent itemsets and 62 rules that pass all three filters, so the lift target is met by construction. Table~\ref{tab:rules} lists the ten rules with the highest lift and the five whose jobs are most often High tier, and Figure~\ref{fig:skillnetwork} shows the co-occurrence network. The strongest dependencies are office-software and finance pairs; PowerPoint $\rightarrow$ Excel has lift 6.11 and confidence 0.92. The rules most associated with pay involve computer science, Python, engineering, and design. For example, 81.5\% of the 810 jobs that list both Python and engineering are High tier, against 33.3\% overall. In the 0.02-support pass, no rule is made only of technical skills. The most common technical pair, Python with SQL, appears in 524 jobs (support 0.015), below that threshold. Figure~\ref{fig:toprules} plots the lift of the eight strongest rules.
 
 \subsection{Salary-Tier Classification}
 The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 for XGBoost, 0.669 for nominal logistic regression, and 0.643 for ordinal logistic regression, so XGBoost is chosen before the held-out jobs are scored. On the 6,836 held-out jobs, it reaches macro F1 0.696 (95\% interval 0.685--0.707), ROC--AUC 0.870 (0.864--0.876), and accuracy 0.701 (Table~\ref{tab:classification}). The AUC target is met. The F1 target of 0.75 is missed, and the whole interval lies below it. Figure~\ref{fig:f1target} places these scores against the target.
@@ -244,7 +255,7 @@ F1 Low / Mid / High & 0.779 / 0.570 / 0.738 \\
 
 \paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} compares six model types on the earlier stratified 80/20 split. That split was inspected during development, so its scores are exploratory. Training CV on the split also picks XGBoost with title and company terms (CV macro F1 0.725), which scores highest on the test split as well. Ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs. The strongest features of the earlier model are the skill ``high school diploma'', the Retail industry, experience level, and technical skills such as engineering and Python (Figure~\ref{fig:importance}); AWS follows in seventh place.
 
-\begin{table}[t]
+\begin{table}[!tb]
 \caption{Earlier exploratory comparison of six models on a stratified 80/20 split inspected during development.}
 \label{tab:sixmodel}
 \centering\small
@@ -262,7 +273,7 @@ Ordinal Ridge & 0.6062 & 0.8173 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[!tb]
 \centering
 \framedfig{\columnwidth}{figures/feature_importance.pdf}
 \caption{Top six features of the earlier exploratory model by share of total gain, colored by feature type. This is not an explanation of the selected model.}

@@ -53,11 +53,11 @@ SkillMap connects skills, role patterns, and salary in two parts: a mining pipel
 The study makes five contributions. (1) A cleaned, warehoused set of 34,179 jobs with a 245-skill vocabulary shared by all mining tasks. (2) Association rules and their link to the High salary tier. (3) A salary-tier classifier chosen by training cross-validation only and scored once on held-out jobs. (4) Clustering and outlier analyses with a robustness check. (5) Tests of the rules and the classifier on cached Adzuna and The Muse postings. All numbers come from a fact sheet built on November 24, 2026 from the committed code and its saved outputs.
 
 \section{Related Work}
-The mining methods follow the standard treatment of preprocessing, frequent patterns, classification, and clustering by Han, Pei, and Tong~\cite{han2023}. Khaouja et al.~\cite{khaouja2021} review skill identification from job advertisements, and Senger et al.~\cite{senger2024} survey the terminology, datasets, and deep learning methods of computational job-market analysis. SkillSpan~\cite{skillspan2022} provides expert-annotated skill spans, the kind of labels needed to measure an extractor such as ours.
+The mining methods follow the standard treatment of preprocessing, frequent patterns, classification, and clustering by Han, Pei, and Tong~\cite{han2023}. Khaouja et al.~\cite{khaouja2021} review skill identification from job advertisements, and Senger et al.~\cite{senger2024} survey deep-learning methods for skill extraction and classification from job postings. SkillSpan~\cite{skillspan2022} addresses hard- and soft-skill extraction from English job postings.
 
-Samwi et al.~\cite{samwi2024} apply Apriori to ICT advertisements, and Debao et al.~\cite{debao2021} use text clustering to examine big-data job requirements. Kablaoui and Salman~\cite{kablaoui2022} study supervised salary prediction. Matbouli and Alghamdi~\cite{matbouli2022} instead predict salaries from occupational and organizational survey features. Their cohorts, targets, and metrics differ from our three-tier posting task, so their scores are not direct baselines.
+Samwi et al.~\cite{samwi2024} apply association rule mining to skill sets in ICT job advertisements, and Debao et al.~\cite{debao2021} use text clustering to examine big-data job requirements. Kablaoui and Salman~\cite{kablaoui2022} study machine-learning models for salary prediction, and Matbouli and Alghamdi~\cite{matbouli2022} use regression models that predict salaries from economic activity and occupation. Their scores are not direct baselines for our three-tier posting task.
 
-Three methodological references shaped our evaluation. H\"am\"al\"ainen and Webb~\cite{hamalainen2019} explain why frequency and lift filters do not control false discoveries in a large search. Kapoor and Narayanan~\cite{kapoor2023} document leakage in machine-learning-based science, which motivates separating model selection from assessment. Sandve et al.~\cite{sandve2013} recommend recording inputs and computational steps.
+Three methodological references bear on our evaluation. H\"am\"al\"ainen and Webb~\cite{hamalainen2019} give a tutorial on statistically sound pattern discovery; our rules use support, confidence, and lift filters only, without significance tests. Kapoor and Narayanan~\cite{kapoor2023} document leakage in machine-learning-based science, which motivates separating model selection from assessment. Sandve et al.~\cite{sandve2013} give rules for reproducible computational research.
 
 \section{Data and Preprocessing}
 \subsection{LinkedIn and External Sources}
@@ -127,7 +127,7 @@ The predictors are the 245 skill indicators, experience level, company size, the
 
 An earlier stratified 80/20 evaluation compared several model families. Its test results influenced which family was chosen, so we treat its scores as exploratory. The main evaluation instead groups jobs by normalized description, so repeated descriptions never cross a split. Descriptions are normalized by unescaping HTML, removing tags, lowercasing, and collapsing whitespace. A job without a description forms its own group.
 
-A five-fold stratified group split (seed 2026) gives the outer test fold, fold zero. Inside the training part, three-fold grouped CV (seed 2027) compares three fixed candidates. They are nominal logistic regression, ordinal logistic regression (the immediate-threshold variant), and XGBoost with 200 trees, depth 4, learning rate 0.1, and subsample 1. The candidate with the best mean CV macro F1 is refitted on all 27,343 training jobs and scored once on the 6,836 held-out jobs. Confidence intervals come from 200 bootstrap resamples of whole description groups. A re-run on November 24, 2026 reproduced every metric exactly.
+A five-fold stratified group split (seed 2026) gives the outer test fold, fold zero. Inside the training part, three-fold grouped CV (seed 2027) compares three fixed candidates. They are nominal logistic regression, ordinal logistic regression (the immediate-threshold variant), and XGBoost with 200 trees, depth 4, learning rate 0.1, and subsample 1. The candidate with the best mean CV macro F1 is refitted on all 27,343 training jobs and scored once on the 6,836 held-out jobs. Confidence intervals come from 200 bootstrap resamples of whole description groups. A re-run on November 24, 2026 reproduced the earlier CV scores, test metrics, and confusion counts.
 
 For each class, $F1=2PR/(P+R)$, where $P$ is precision and $R$ is recall. Macro F1 is the unweighted mean over Low, Mid, and High. ROC--AUC is the mean of the three one-versus-rest AUCs. The targets are macro F1 $>0.75$ and AUC $>0.80$.
 
@@ -215,7 +215,7 @@ The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 
 \label{fig:f1target}
 \end{figure}
 
-The miss comes from the Mid tier. Its F1 is 0.570 (0.550--0.588), against 0.779 for Low and 0.738 for High. Of 2,256 Mid jobs, 524 are predicted Low and 526 High (Figure~\ref{fig:confusion}). Mid is a \$46,800-wide band between two fixed cutoffs, so many Mid postings resemble their neighbors.
+The miss comes from the Mid tier. Its F1 is 0.570 (0.550--0.588), against 0.779 for Low and 0.738 for High. Of 2,256 Mid jobs, 524 are predicted Low and 526 High (Figure~\ref{fig:confusion}). Mid is a \$46,800-wide band between two fixed cutoffs.
 
 \begin{table}[t]
 \caption{Training-CV comparison of the three candidates and held-out results of the selected model.}

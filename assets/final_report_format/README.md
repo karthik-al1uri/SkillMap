@@ -19,9 +19,10 @@ The data figures are exported by the figure cell at the end of notebooks 04, 05,
 cell writes a vector PDF (used by `main.tex`) and a 300 dpi PNG to the folder in
 `SKILLMAP_FIGURES_DIR`, which defaults to `assets/final_report_format/figures/`. The plotting code
 lives only in those cells. The palette is muted blue, orange, green, purple and gray, the figures
-have no titles, and text is at least 7 pt at final size. `main.tex` draws a thin gray frame
-around every figure with the `\framedfig{width}{file}` macro (0.4 pt rule, no padding), which
-shrinks the image by the frame width so it still fits the column.
+have no titles, every plot has a closed black frame (0.8 pt), and text is at least 7 pt at final
+size. Figures are saved with `bbox_inches="tight"` and 0.1 in padding, so no text touches the image
+edge. `main.tex` draws a thin black frame around every figure with the `\framedfig{width}{file}`
+macro (0.5 pt rule, no padding), which shrinks the image by the frame width so it still fits.
 
 | File | Notebook | Source |
 |---|---|---|
@@ -31,11 +32,11 @@ shrinks the image by the frame width so it still fits the column.
 | `f1_vs_target.pdf` / `.png` | 05 | Held-out macro F1 with 95% interval and mean inner-CV macro F1 of the three families, from `outputs/final_run_2026-11-24/classifier/report.json`; dashed line at 0.75 |
 | `grouped_confusion.pdf` / `.png` | 05 | Grouped-CV classifier on 6,836 held-out jobs, from the same `report.json` |
 | `feature_importance.pdf` / `.png` | 05 | Top 6 features of the earlier exploratory model (XGBoost + title & company TF-IDF); color and legend give the feature type |
-| `cluster_pca.pdf` / `.png` | 06 | PCA of the fixed 8,000-job sample (seed 42) with the K-Means labels; outlines are half-mass density contours; axes span the 0.5-99.5th percentiles |
+| `cluster_pca.pdf` / `.png` | 06 | PCA of the fixed 8,000-job sample (seed 42) with the K-Means labels; outlines are half-mass density contours; every sampled job is drawn, axes span the full range plus a 4% margin |
 | `external_validation.pdf` / `.png` | 08 | Left: Adzuna accuracy of the historical model vs always-High, from `outputs/final_run_2026-11-24/live_2026-10-14/report.json`. Right: rules reproduced out of 20, Adzuna from `outputs/07_rules_comparison.csv`, The Muse from the notebook's `validation` |
 
 The figures in the repository come from running notebooks 04, 05, 06 and 08 on 2026-11-29 in an
-isolated copy of the project (`../SkillMap-extras/figure_run_2026-11-29/round2/`, with a
+isolated copy of the project (`../SkillMap-extras/figure_run_2026-11-29/round3/`, with a
 loopback-only network guard), so the canonical `outputs/` and `data/` folders were not written.
 Earlier figure versions are kept outside the repository in `../SkillMap-extras/old_figures/`.
 

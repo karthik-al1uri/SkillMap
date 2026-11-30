@@ -3,15 +3,8 @@ data/raw/
 data/processed/
 outputs/*
 !outputs/.gitkeep
-!outputs/final_report.md
-!outputs/phase6_before_after.md
 *.csv
 *.json
-!frontend/package.json
-!frontend/package-lock.json
-!frontend/tsconfig.json
-!assets/final_report_format/figures/grouped_confusion_source.json
-!assets/final_report_format/figures/feature_importance_source.json
 
 # Secrets — real API credentials live only in .env (template: .env.example)
 .env
@@ -35,3 +28,12 @@ venv/
 Project Checkpoint/
 Project Checkpoint.zip
 outputs_pre_phase6/
+
+# Not part of the source-code submission (kept locally, untracked)
+*.md
+!README.md
+CLAUDE.md
+assets/
+docs/
+frontend/
+dashboard_preview/

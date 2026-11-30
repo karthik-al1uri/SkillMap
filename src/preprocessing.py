@@ -199,12 +199,12 @@ DS_EXPERIENCE_MAP = {
 
 
 def find_project_root(start: Path = None) -> Path:
-    """Return the first directory at or above `start` that contains CLAUDE.md."""
+    """Return the first directory at or above `start` that contains both requirements.txt and src/."""
     start = (start or Path.cwd()).resolve()
     for candidate in [start, *start.parents]:
-        if (candidate / "CLAUDE.md").exists():
+        if (candidate / "requirements.txt").is_file() and (candidate / "src").is_dir():
             return candidate
-    raise FileNotFoundError("Could not locate project root (no CLAUDE.md found above cwd).")
+    raise FileNotFoundError("Could not locate project root (no folder with requirements.txt and src/ above cwd).")
 
 
 def clean_skill_list(skills) -> list:

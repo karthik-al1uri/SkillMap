@@ -27,8 +27,7 @@ macro (0.5 pt rule, no padding), which shrinks the image by the frame width so i
 | File | Notebook | Source |
 |---|---|---|
 | `architecture.png` | — | Pipeline diagram, exported from `diagrams_v2/skillmap_high_level_v3.drawio` |
-| `top_rules.pdf` / `.png` | 04 | Lift of the 8 highest-lift rules from `top_rules` (Step 4) |
-| `skill_network.pdf` / `.png` | 04 | 40 highest-lift pairs among the 162 with support >= 0.05 (31 skills, all labeled); colors are greedy-modularity groups on those 40 pairs |
+| `skill_network.pdf` / `.png` | 04 | 40 highest-lift pairs among the 162 with support >= 0.05 (31 skills, all labeled); circular layout with one arc per greedy-modularity group, curved edges inside the ring, labels outside |
 | `f1_vs_target.pdf` / `.png` | 05 | Held-out macro F1 with 95% interval and mean inner-CV macro F1 of the three families, from `outputs/final_run_2026-11-24/classifier/report.json`; dashed line at 0.75 |
 | `grouped_confusion.pdf` / `.png` | 05 | Grouped-CV classifier on 6,836 held-out jobs, from the same `report.json` |
 | `feature_importance.pdf` / `.png` | 05 | Top 6 features of the earlier exploratory model (XGBoost + title & company TF-IDF); color and legend give the feature type |

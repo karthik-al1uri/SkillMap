@@ -197,20 +197,13 @@ python $\rightarrow$ design & 0.055 & 0.602 & 1.70 & 766 & 0.809 \\
 
 \begin{figure*}[!t]
 \centering
-\framedfig{\textwidth}{figures/skill_network.pdf}
-\caption{Skill co-occurrence network. Each node is a skill; node size shows prevalence, color shows groups of densely connected skills, and line width shows lift for the 40 highest-lift pairs (lift at least 1.38).}
+\framedfig{0.73\textwidth}{figures/skill_network.pdf}
+\caption{Skill co-occurrence network. Each node is a skill, arranged on a circle by group; node size shows prevalence, color shows groups of densely connected skills, and line width shows lift for the 40 highest-lift pairs (lift at least 1.38).}
 \label{fig:skillnetwork}
 \end{figure*}
 
-\begin{figure}[!tb]
-\centering
-\framedfig{\columnwidth}{figures/top_rules.pdf}
-\caption{Lift of the eight association rules with the highest lift (support $\geq 0.05$, confidence $> 0.5$), from 1.81 to 6.11.}
-\label{fig:toprules}
-\end{figure}
-
 \subsection{Association Rules}
-Apriori finds 284 frequent itemsets and 62 rules that pass all three filters, so the lift target is met by construction. Table~\ref{tab:rules} lists the ten rules with the highest lift and the five whose jobs are most often High tier, and Figure~\ref{fig:skillnetwork} shows the co-occurrence network. The strongest dependencies are office-software and finance pairs; PowerPoint $\rightarrow$ Excel has lift 6.11 and confidence 0.92. The rules most associated with pay involve computer science, Python, engineering, and design. For example, 81.5\% of the 810 jobs that list both Python and engineering are High tier, against 33.3\% overall. In the 0.02-support pass, no rule is made only of technical skills. The most common technical pair, Python with SQL, appears in 524 jobs (support 0.015), below that threshold. Figure~\ref{fig:toprules} plots the lift of the eight strongest rules.
+Apriori finds 284 frequent itemsets and 62 rules that pass all three filters, so the lift target is met by construction. Table~\ref{tab:rules} lists the ten rules with the highest lift and the five whose jobs are most often High tier, and Figure~\ref{fig:skillnetwork} shows the co-occurrence network. The strongest dependencies are office-software and finance pairs; PowerPoint $\rightarrow$ Excel has lift 6.11 and confidence 0.92. The rules most associated with pay involve computer science, Python, engineering, and design. For example, 81.5\% of the 810 jobs that list both Python and engineering are High tier, against 33.3\% overall. In the 0.02-support pass, no rule is made only of technical skills. The most common technical pair, Python with SQL, appears in 524 jobs (support 0.015), below that threshold.
 
 \subsection{Salary-Tier Classification}
 The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 for XGBoost, 0.669 for nominal logistic regression, and 0.643 for ordinal logistic regression, so XGBoost is chosen before the held-out jobs are scored. On the 6,836 held-out jobs, it reaches macro F1 0.696 (95\% interval 0.685--0.707), ROC--AUC 0.870 (0.864--0.876), and accuracy 0.701 (Table~\ref{tab:classification}). The AUC target is met. The F1 target of 0.75 is missed, and the whole interval lies below it. Figure~\ref{fig:f1target} places these scores against the target.

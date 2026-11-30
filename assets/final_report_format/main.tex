@@ -158,15 +158,18 @@ Metric & Target & Result & Status \\
 \midrule
 Macro F1 & $>0.75$ & 0.696 & Missed \\
 ROC--AUC & $>0.80$ & 0.870 & Met \\
-Silhouette (best) & $>0.50$ & 0.192 & Missed \\
-Davies--Bouldin & $<1.0$ & 0.923 & Met (DBSCAN) \\
+Silhouette, K-Means & $>0.50$ & 0.056 & Missed \\
+Silhouette, DBSCAN & $>0.50$ & 0.192 & Missed \\
+Davies--Bouldin, K-Means & $<1.0$ & 4.75 & Missed \\
+Davies--Bouldin, DBSCAN & $<1.0$ & 0.923 & Met$^{a}$ \\
 Rule lift & $>1.5$ & $>1.5$ (all 62) & Met \\
 \bottomrule
+\multicolumn{4}{l}{\footnotesize $^{a}$One DBSCAN cluster holds 99.9\% of non-noise jobs.} \\
 \end{tabular}
 \end{table}
 
 \begin{table*}[t]
-\caption{Top association rules (support $\geq0.05$, confidence $>0.5$, lift $>1.5$); ``High'' is the share of jobs containing the full itemset that are High tier (base rate 33.3\%).}
+\caption{Top association rules (support $\geq0.05$, confidence $>0.5$, lift $>1.5$); ``High'' is the share of jobs containing the full itemset that are High tier (base rate 33.3\%). In the High-tier block, support, confidence, and lift are computed within High-tier jobs.}
 \label{tab:rules}
 \centering\small
 \begin{tabular}{lrrrrr}
@@ -274,12 +277,12 @@ Ordinal Ridge & 0.6062 & 0.8173 \\
 \end{figure}
 
 \subsection{Clustering and Outliers}
-Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target. However, 29.1\% of jobs are noise, and one cluster holds 99.9\% of the rest. Every setting tested misses the silhouette target of 0.50. In the robustness check, the best mean cosine silhouette is 0.120 (SVD, $k=5$), and seed agreement falls to an adjusted Rand index of 0.56 at $k=7$. General skills such as management and communication, the most connected nodes in the skill network, are shared across groups (Figure~\ref{fig:skillnetwork}). The jobs form a continuum rather than separate groups (Figure~\ref{fig:pca}). The 268 jobs with no matched skill are left out of the fits.
+Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target. However, 29.1\% of jobs are noise, and one cluster holds 99.9\% of the rest. Every setting tested misses the silhouette target of 0.50. In the robustness check, the best mean cosine silhouette is 0.120 (SVD, $k=5$), and seed agreement falls to an adjusted Rand index of 0.56 at $k=7$. In the 40-pair network, development, leadership, and communication are the most connected skills (9, 7, and 6 links). The jobs form a continuum rather than separate groups (Figure~\ref{fig:pca}). The 268 jobs with no matched skill are left out of the fits.
 
 \begin{figure}[!t]
 \centering
 \framedfig{\columnwidth}{figures/cluster_pca.pdf}
-\caption{PCA projection of 8,000 sampled jobs. Outlines enclose the densest regions of each K-Means cluster ($k = 3$); the clusters overlap heavily.}
+\caption{PCA projection of 8,000 sampled jobs; the two components explain 9.5\% of the variance. Outlines enclose the densest regions of each K-Means cluster ($k = 3$); the clusters overlap heavily.}
 \label{fig:pca}
 \end{figure}
 
@@ -307,11 +310,10 @@ The external checks are weak tests. Most Adzuna labels are estimates, and The Mu
 Regex matching cannot tell a required skill from an offered one: ``we provide training'' and ``you will deliver training'' look the same. The six-term correction in Section~\ref{sec:extraction} cut the rule count from 91 to 62, which shows how sensitive the rules are to extraction errors. A context-aware extractor was prototyped but not adopted because no labeled spans exist to validate it. Weak clusters and outliers driven by skill count limit what the unsupervised results can support.
 
 \subsection{Differences from the Proposal}
-Three parts of the implementation differ from the project proposal.
+Two parts of the implementation differ from the project proposal.
 \begin{enumerate}
 \item \textbf{Association mining.} The proposal listed Apriori and FP-Growth. Only Apriori (mlxtend) was run, so no FP-Growth results are reported.
 \item \textbf{Skill extraction.} The proposal listed spaCy and TF--IDF for skill extraction. Skills are instead matched by regular expressions against a fixed 245-skill vocabulary, with synonym merging and context exclusions; TF--IDF is used only for job-title and company-name features in the classifier.
-\item \textbf{Salary benchmark.} The Data Science Salaries 2020--2025 dataset is used only as a salary benchmark in preprocessing. It does not set the tier cutoffs and is not used for training or evaluation.
 \end{enumerate}
 
 \section{Future Work}

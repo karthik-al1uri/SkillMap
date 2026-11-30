@@ -1,0 +1,389 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\settopmatter{printacmref=false, printccs=false, printfolios=true}
+
+\title{Mining Job Market Data for Career Path Intelligence and Salary Prediction}
+\subtitle{CSCI 5502: Data Mining Final Report}
+
+\author{Karthik Alluri}
+\affiliation{%
+  \institution{University of Colorado Boulder}
+  \city{Boulder}
+  \state{Colorado}
+  \country{USA}}
+
+\author{Shashidhar Reddy Kanaparthi}
+\affiliation{%
+  \institution{University of Colorado Boulder}
+  \city{Boulder}
+  \state{Colorado}
+  \country{USA}}
+
+\begin{abstract}
+SkillMap studies skill co-occurrence, job-role structure, and salary tiers in 34,179 LinkedIn job postings with salaries. Apriori finds 62 skill rules that pass the support, confidence, and lift filters. Jobs listing Python and engineering are 81\% High tier, against a 33\% base rate. A salary-tier classifier, selected by training cross-validation only, reaches ROC--AUC 0.870 and macro F1 0.696 on held-out jobs. It meets the AUC target of 0.80 but misses the F1 target of 0.75, mainly because Mid-tier jobs are confused with both neighboring tiers. Clustering finds no distinct role archetypes; the best silhouette is 0.19, against a target of 0.50. On cached Adzuna postings, the earlier saved model is less accurate than always predicting High, and only one of twenty training rules is confirmed on The Muse. The results support descriptive skill--salary patterns and moderate prediction within one source, but not stable role clusters or transfer to other sources.
+\end{abstract}
+
+
+\keywords{job market analysis, skill mining, association rules, classification, clustering, salary prediction, external validation}
+
+\newcommand{\framedfig}[2]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+  \fcolorbox{black}{white}{\includegraphics[width=\dimexpr#1-1pt\relax]{#2}}}}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\renewcommand{\bottomfraction}{0.6}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{dbltopnumber}{2}
+\setcounter{totalnumber}{4}
+
+\begin{document}
+\maketitle
+\pagestyle{plain}
+
+\section{Introduction}
+Online job boards make it easy to search individual openings, but they do not directly show patterns across large collections of postings. A student or job seeker may want to know which skills commonly appear together, whether different job titles share similar skill requirements, or how those patterns relate to compensation.
+
+SkillMap connects skills, role patterns, and salary in two parts: a mining pipeline on LinkedIn postings and a validation step on postings from two other job sites. We ask three research questions: (1) which skills consistently appear together and are associated with higher compensation, (2) whether distinct role archetypes emerge beyond traditional job titles, and (3) whether salary tier can be predicted reliably from job-posting features alone. Throughout, ``associated with'' is descriptive; the data cannot show that learning a skill causes higher pay.
+
+\subsection{Contributions}
+The study makes five contributions. (1) A cleaned, warehoused set of 34,179 jobs with a 245-skill vocabulary shared by all mining tasks. (2) Association rules and their link to the High salary tier. (3) A salary-tier classifier chosen by training cross-validation only and scored once on held-out jobs. (4) Clustering and outlier analyses with a robustness check. (5) Tests of the rules and the classifier on cached Adzuna and The Muse postings. All numbers come from a fact sheet built on November 24, 2026 from the committed code and its saved outputs.
+
+\section{Related Work}
+The mining methods follow the standard treatment of preprocessing, frequent patterns, classification, and clustering by Han, Pei, and Tong~\cite{han2023}. Khaouja et al.~\cite{khaouja2021} review skill identification from job advertisements, and Senger et al.~\cite{senger2024} survey deep-learning methods for skill extraction and classification from job postings. The SkillSpan work~\cite{skillspan2022} addresses the extraction of hard and soft skills from English job postings.
+
+Samwi et al.~\cite{samwi2024} apply association rule mining to skill sets in ICT job advertisements, and Debao et al.~\cite{debao2021} use text clustering to examine big-data job requirements. Kablaoui and Salman~\cite{kablaoui2022} study machine-learning models for salary prediction, and Matbouli and Alghamdi~\cite{matbouli2022} use regression models that predict salaries from economic activity and occupation. Their scores are not direct baselines for our three-tier posting task.
+
+Three methodological references bear on our evaluation. H\"am\"al\"ainen and Webb~\cite{hamalainen2019} give a tutorial on statistically sound pattern discovery; our rules use support, confidence, and lift filters only, without significance tests. Kapoor and Narayanan~\cite{kapoor2023} document leakage in machine-learning-based science, which motivates separating model selection from assessment. Sandve et al.~\cite{sandve2013} give rules for reproducible computational research.
+
+\section{Data and Preprocessing}
+\subsection{LinkedIn and External Sources}
+The main source contains 123,849 LinkedIn postings from 2023--2024. After cleaning, 34,179 jobs with salaries remain (Table~\ref{tab:data-summary}). A second LinkedIn dataset of 1,294,296 jobs with skill lists supplies the skill vocabulary; it adds no training records. The Data Science Salaries dataset serves only as a salary benchmark. The vocabulary has 245 unique skills.
+
+Adzuna and The Muse postings were fetched once, on October 14, 2026, and all later analysis uses these cached snapshots. They contribute 1,150 and 1,378 postings, respectively. Of the Adzuna postings, 1,149 have a salary; The Muse postings have full descriptions but no salary. Neither source is used for training or model selection. The sources differ from the LinkedIn data in employers, description length, and salary labels, so comparisons cannot isolate change over time.
+
+\begin{table}[t]
+\caption{Data used in this study.}
+\label{tab:data-summary}
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Object & Size \\
+\midrule
+Raw LinkedIn postings & 123,849 \\
+Retained LinkedIn jobs & 34,179 \\
+Warehouse fact rows (job--skill) & 436,441 \\
+Held-out test jobs & 6,836 \\
+Adzuna postings / with salary & 1,150 / 1,149 \\
+The Muse postings / with $\geq 2$ skills & 1,378 / 1,372 \\
+Skill vocabulary & 245 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Salary, Missingness, and Deduplication}
+Preprocessing drops 87,776 rows without a usable salary, 15 non-USD rows, and 454 salaries outside \$10k--\$1M. It also removes 1,425 exact reposts with the same company name, title, description, and normalized salary. A later check finds 396 groups of repeated normalized descriptions among the retained jobs (472 extra rows). The grouped evaluation in Section~\ref{sec:classification-method} keeps each such group on one side of the split.
+
+The vendor-normalized annual salary is used as given. When it is missing, the code annualizes the midpoint of the minimum and maximum, or the median, by 2,080 for hourly, 52 for weekly, 26 for biweekly, and 12 for monthly pay. The saved data needed zero such fills and zero experience-median imputations. For 36,073 raw salaries that have both forms, the vendor value and the formula agree to within one cent.
+
+Salary tiers are Low $\leq$ \$62,400, Mid $>$ \$62,400 and $\leq$ \$109,200, and High $>$ \$109,200. The cutoffs are the one-third and two-thirds quantiles of all cleaned jobs, computed before any train--test split, and are kept fixed. Salary is never used as a predictor. Dropping postings without a salary may make the studied jobs unrepresentative of all postings.
+
+\subsection{Skill Extraction and Warehouse}\label{sec:extraction}
+Skills are matched by regular expressions. Spelling variants and synonyms are merged, and longer phrases are matched before the shorter skills they contain. A correction of six terms (driving, organization, supervision, security, reporting, and Excel) removed unrelated senses of those words. It lowered the mean number of skills per job from 11.5 to 11.1 and the number of rules from 91 to 62. Benefits and development opportunities can still be mistaken for requirements.
+
+SQLite stores one fact row per job--skill pair (436,441 rows), with location, company, time, and industry dimensions. The view \texttt{v\_jobs} has one row per job (34,179); salary aggregates use it. External-source tables are stored separately. An optional script (\texttt{scripts/\allowbreak export\_salary\_lineage.py}) links all 34,179 salaries back to their source records.
+
+\section{System Architecture}
+Figure~\ref{fig:architecture} shows the two-branch design. Ingestion, cleaning, and warehousing of the LinkedIn data feed the mining tasks. A second branch applies the fixed vocabulary, rules, and earlier saved model to the cached external postings.
+
+\begin{figure*}[t]
+\centering
+\framedfig{\textwidth}{figures/Arch.png}
+\caption{Pipeline architecture. Part A (historical data mining) cleans the LinkedIn postings, stores them in a star-schema warehouse, and mines association rules, a salary-tier classifier, and clusters; Part B (external validation) applies the same preprocessing to cached Adzuna and The Muse postings and tests Part A's rules and model on them.}
+\label{fig:architecture}
+\end{figure*}
+
+The pipeline uses pandas~\cite{mckinney2010} and NumPy~\cite{harris2020} for processing, mlxtend~\cite{raschka2018} for Apriori, scikit-learn~\cite{pedregosa2011} for classification and clustering, XGBoost~\cite{chen2016} for the boosted classifiers, NetworkX~\cite{hagberg2008} for the co-occurrence graph, and Matplotlib~\cite{hunter2007} for figures.
+
+\section{Data Mining Methodology}
+\subsection{Association Rule Mining}
+Each LinkedIn job is a transaction $t$, and $N$ is the number of transactions. For itemset $X$ and rule $X\rightarrow Y$,
+\begin{equation}
+\mathrm{support}(X)=\frac{|\{t:X\subseteq t\}|}{N},
+\end{equation}
+\begin{equation}
+\mathrm{confidence}(X\rightarrow Y)=\frac{\mathrm{support}(X\cup Y)}{\mathrm{support}(X)},
+\end{equation}
+\begin{equation}
+\mathrm{lift}(X\rightarrow Y)=\frac{\mathrm{confidence}(X\rightarrow Y)}{\mathrm{support}(Y)}.
+\end{equation}
+Lift above one means that $X$ and $Y$ occur together more often than their separate frequencies predict. Apriori uses support $\geq 0.05$, confidence $>0.5$, and lift $>1.5$. The support denominator includes all 34,179 jobs, including the 268 with no matched skill. Rules for the High tier are mined on High-tier jobs only. Their High share is then computed among all jobs that contain the full itemset. A second pass at support 0.02 admits rules that involve technical skills.
+
+\subsection{Classification and Grouped Evaluation}\label{sec:classification-method}
+The predictors are the 245 skill indicators, experience level, company size, the top states and industries, and the number of detected skills. Text features add TF--IDF weights for at most 50 job-title terms and 30 company-name terms. All learned preprocessing (category lists, TF--IDF vocabularies and weights, and scaling) is fitted inside each training fold.
+
+An earlier stratified 80/20 evaluation compared several model families. Its test results influenced which family was chosen, so we treat its scores as exploratory. The main evaluation instead groups jobs by normalized description, so repeated descriptions never cross a split. Descriptions are normalized by unescaping HTML, removing tags, lowercasing, and collapsing whitespace. A job without a description forms its own group.
+
+A five-fold stratified group split (seed 2026) gives the outer test fold, fold zero. Inside the training part, three-fold grouped CV (seed 2027) compares three fixed candidates. They are nominal logistic regression, ordinal logistic regression (the immediate-threshold variant), and XGBoost with 200 trees, depth 4, learning rate 0.1, and subsample 1. The candidate with the best mean CV macro F1 is refitted on all 27,343 training jobs and scored once on the 6,836 held-out jobs. Confidence intervals come from 200 bootstrap resamples of whole description groups. A re-run on November 24, 2026 reproduced the earlier CV scores, test metrics, and confusion counts.
+
+For each class, $F1=2PR/(P+R)$, where $P$ is precision and $R$ is recall. Macro F1 is the unweighted mean over Low, Mid, and High. ROC--AUC is the mean of the three one-versus-rest AUCs. The targets are macro F1 $>0.75$ and AUC $>0.80$.
+
+\subsection{Clustering and Outlier Detection}
+K-Means and DBSCAN run on the multi-hot skill vectors. K-Means is swept over $k=3$ to 10 and selects $k=3$ by silhouette. DBSCAN uses \texttt{min\_samples} $=20$ and selects a Euclidean $\epsilon\approx2.83$. This value gives the best silhouette among settings with at least two clusters and at most 50\% noise. The silhouette of job $i$ is
+\begin{equation}
+s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},
+\end{equation}
+where $a(i)$ is the mean distance from job $i$ to the other jobs in its cluster and $b(i)$ is the mean distance to the jobs of the nearest other cluster. The reported score is the mean of $s(i)$ over a fixed sample of 10,000 jobs, excluding DBSCAN noise. PCA is used only for visualization.
+
+A robustness check repeats K-Means for $k\in\{3,5,7\}$ with seeds 42--44 on a fixed sample of 6,000 jobs. It uses both the binary vectors and a 32-component SVD with L2 normalization. Cosine silhouette is scored on a fixed 1,000-job subsample, and agreement between seeds is measured by the adjusted Rand index. Isolation Forest (300 trees, contamination 0.01, seed 42) uses the skill indicators, experience level, and salary.
+
+\subsection{Validation on External Postings}
+The Adzuna test uses cached predictions from the earlier saved model, which we call the historical model. It is the XGBoost classifier with title and company terms that was saved after the 80/20 evaluation, not the grouped model of Section~\ref{sec:classification-method}. The cached predictions have no class probabilities, so ROC--AUC cannot be computed. Most Adzuna salaries are Adzuna's own estimates. We compare the model with two fixed predictors: always predicting the training majority tier (Low), and always predicting High, the most common tier in the Adzuna labels. The second is chosen using the evaluation labels, so it is a reference point rather than a fair baseline.
+
+The Muse test takes the top 20 LinkedIn rules by lift and checks them on postings with at least two matched skills, using the same thresholds. A second run first caps each employer at 25 postings. A sensitivity run lowers support to 0.02. Bootstrap intervals resample employers, with 200 replicates and seed 42.
+
+\section{Results}
+Table~\ref{tab:targets} compares each result with the targets in the project proposal.
+
+\begin{table}[t]
+\caption{Proposal targets and final results.}
+\label{tab:targets}
+\centering\small
+\begin{tabular}{lrrl}
+\toprule
+Metric & Target & Result & Status \\
+\midrule
+Macro F1 & $>0.75$ & 0.696 & Missed \\
+ROC--AUC & $>0.80$ & 0.870 & Met \\
+Silhouette, K-Means & $>0.50$ & 0.056 & Missed \\
+Silhouette, DBSCAN & $>0.50$ & 0.192 & Missed \\
+Davies--Bouldin, K-Means & $<1.0$ & 4.75 & Missed \\
+Davies--Bouldin, DBSCAN & $<1.0$ & 0.923 & Met$^{a}$ \\
+Rule lift & $>1.5$ & $>1.5$ (all 62) & Met \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize $^{a}$One DBSCAN cluster holds 99.9\% of non-noise jobs.} \\
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{Top association rules (support $\geq0.05$, confidence $>0.5$, lift $>1.5$); ``High'' is the share of jobs containing the full itemset that are High tier (base rate 33.3\%). In the High-tier block, support, confidence, and lift are computed within High-tier jobs.}
+\label{tab:rules}
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Rule & Support & Confidence & Lift & Jobs & High \\
+\midrule
+\multicolumn{6}{l}{\textit{Top ten by lift}} \\
+powerpoint $\rightarrow$ excel & 0.058 & 0.915 & 6.11 & 1,971 & 0.290 \\
+accounting $\rightarrow$ finance & 0.055 & 0.564 & 5.54 & 1,865 & 0.403 \\
+finance $\rightarrow$ accounting & 0.055 & 0.536 & 5.54 & 1,865 & 0.403 \\
+development, engineering $\rightarrow$ design & 0.062 & 0.632 & 3.02 & 2,114 & 0.710 \\
+engineering $\rightarrow$ design & 0.094 & 0.552 & 2.64 & 3,201 & 0.660 \\
+marketing $\rightarrow$ sales & 0.070 & 0.535 & 2.52 & 2,394 & 0.402 \\
+design, management $\rightarrow$ development & 0.075 & 0.675 & 1.84 & 2,551 & 0.645 \\
+leadership, planning $\rightarrow$ development & 0.050 & 0.664 & 1.81 & 1,709 & 0.594 \\
+design, education $\rightarrow$ development & 0.054 & 0.662 & 1.80 & 1,859 & 0.578 \\
+design, engineering $\rightarrow$ development & 0.062 & 0.660 & 1.80 & 2,114 & 0.710 \\
+\midrule
+\multicolumn{6}{l}{\textit{Top five by High-tier share (mined on High-tier jobs)}} \\
+computer science, design $\rightarrow$ engineering & 0.061 & 0.733 & 2.44 & 836 & 0.828 \\
+computer science, engineering $\rightarrow$ design & 0.061 & 0.700 & 1.98 & 836 & 0.828 \\
+computer science, development $\rightarrow$ engineering & 0.064 & 0.717 & 2.39 & 883 & 0.818 \\
+python $\rightarrow$ engineering & 0.058 & 0.641 & 2.13 & 810 & 0.815 \\
+python $\rightarrow$ design & 0.055 & 0.602 & 1.70 & 766 & 0.809 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\framedfig{0.73\textwidth}{figures/skill_network.pdf}
+\caption{Skill co-occurrence network. Each node is a skill, arranged on a circle by group; node size shows prevalence, color shows groups of densely connected skills, and line width shows lift for the 40 highest-lift pairs (lift at least 1.38).}
+\label{fig:skillnetwork}
+\end{figure*}
+
+\subsection{Association Rules}
+Apriori finds 284 frequent itemsets and 62 rules that pass all three filters, so the lift target is met by construction. Table~\ref{tab:rules} lists the ten rules with the highest lift and the five whose jobs are most often High tier, and Figure~\ref{fig:skillnetwork} shows the co-occurrence network. The strongest dependencies are office-software and finance pairs; PowerPoint $\rightarrow$ Excel has lift 6.11 and confidence 0.92. The rules most associated with pay involve computer science, Python, engineering, and design. For example, 81.5\% of the 810 jobs that list both Python and engineering are High tier, against 33.3\% overall. In the 0.02-support pass, no rule is made only of technical skills. The most common technical pair, Python with SQL, appears in 524 jobs (support 0.015), below that threshold.
+
+\subsection{Salary-Tier Classification}
+The selected model comes from training CV only. Mean inner-CV macro F1 is 0.684 for XGBoost, 0.669 for nominal logistic regression, and 0.643 for ordinal logistic regression, so XGBoost is chosen before the held-out jobs are scored. On the 6,836 held-out jobs, it reaches macro F1 0.696 (95\% interval 0.685--0.707), ROC--AUC 0.870 (0.864--0.876), and accuracy 0.701 (Table~\ref{tab:classification}). The AUC target is met. The F1 target of 0.75 is missed, and the whole interval lies below it. Figure~\ref{fig:f1target} places these scores against the target.
+
+\begin{figure}[!t]
+\centering
+\framedfig{\columnwidth}{figures/f1_vs_target.pdf}
+\caption{Macro F1 of the selected XGBoost model on 6,836 held-out jobs (0.696, 95\% interval 0.685--0.707) and mean inner-CV macro F1 of XGBoost (0.684), nominal logistic (0.669), and ordinal logistic (0.643) regression. The dashed line marks the 0.75 target.}
+\label{fig:f1target}
+\end{figure}
+
+The miss comes from the Mid tier. Its F1 is 0.570 (0.550--0.588), against 0.779 for Low and 0.738 for High. Of 2,256 Mid jobs, 524 are predicted Low and 526 High (Figure~\ref{fig:confusion}). Mid is a \$46,800-wide band between two fixed cutoffs.
+
+\begin{table}[t]
+\caption{Training-CV comparison of the three candidates and held-out results of the selected model.}
+\label{tab:classification}
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Candidate & CV macro F1 \\
+\midrule
+XGBoost (selected) & 0.684 \\
+Nominal logistic & 0.669 \\
+Ordinal logistic & 0.643 \\
+\midrule
+Held-out metric & Value [95\% interval] \\
+\midrule
+Macro F1 & 0.696 [0.685, 0.707] \\
+ROC--AUC & 0.870 [0.864, 0.876] \\
+Accuracy & 0.701 [0.690, 0.712] \\
+F1 Low / Mid / High & 0.779 / 0.570 / 0.738 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\framedfig{\columnwidth}{figures/grouped_confusion.pdf}
+\caption{Confusion matrix on 6,836 held-out jobs. Cells show counts and the share of each actual tier.}
+\label{fig:confusion}
+\end{figure}
+
+\paragraph{Earlier exploratory model.} Table~\ref{tab:sixmodel} compares six model types on the earlier stratified 80/20 split. That split was inspected during development, so its scores are exploratory. Training CV on the split also picks XGBoost with title and company terms (CV macro F1 0.725), which scores highest on the test split as well. Ordinal models did not help: Ordinal Ridge raised Mid F1 only by predicting Mid for 57\% of test jobs. The strongest features of the earlier model are the skill ``high school diploma'', the Retail industry, experience level, and technical skills such as engineering and Python (Figure~\ref{fig:importance}); AWS follows in seventh place.
+
+\begin{table}[!tb]
+\caption{Earlier exploratory comparison of six models on a stratified 80/20 split inspected during development.}
+\label{tab:sixmodel}
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Model & Macro F1 & ROC--AUC \\
+\midrule
+XGBoost + title/company TF--IDF & 0.7283 & 0.8923 \\
+Random Forest & 0.7047 & 0.8724 \\
+XGBoost & 0.6793 & 0.8579 \\
+Ordinal logistic & 0.6413 & 0.8197 \\
+Logistic Regression & 0.6282 & 0.8147 \\
+Ordinal Ridge & 0.6062 & 0.8173 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!tb]
+\centering
+\framedfig{\columnwidth}{figures/feature_importance.pdf}
+\caption{Top six features of the earlier exploratory model by share of total gain, colored by feature type. This is not an explanation of the selected model.}
+\label{fig:importance}
+\end{figure}
+
+\subsection{Clustering and Outliers}
+Neither algorithm finds well-separated role groups. K-Means peaks at $k=3$ with silhouette 0.056 and Davies--Bouldin 4.75; larger $k$ gives silhouettes near zero. DBSCAN reaches silhouette 0.192 and Davies--Bouldin 0.923, which meets the Davies--Bouldin target. However, 29.1\% of jobs are noise, and one cluster holds 99.9\% of the rest. Every setting tested misses the silhouette target of 0.50. In the robustness check, the best mean cosine silhouette is 0.120 (SVD, $k=5$), and seed agreement falls to an adjusted Rand index of 0.56 at $k=7$. In the 40-pair network, development, leadership, and communication are the most connected skills (9, 7, and 6 links). The jobs form a continuum rather than separate groups (Figure~\ref{fig:pca}). The 268 jobs with no matched skill are left out of the fits.
+
+\begin{figure}[!t]
+\centering
+\framedfig{\columnwidth}{figures/cluster_pca.pdf}
+\caption{PCA projection of 8,000 sampled jobs; the two components explain 9.5\% of the variance. Outlines enclose the densest regions of each K-Means cluster ($k = 3$); the clusters overlap heavily.}
+\label{fig:pca}
+\end{figure}
+
+The three K-Means groups differ in salary. Data, Tech \& Engineering (6,087 jobs) has mean salary \$132,137 and is 64\% High tier. Finance, Compliance \& Administration (10,604 jobs) has \$99,902 and 34\%, and Sales, Retail \& Customer Service (17,220 jobs) has \$81,892 and 22\%. Isolation Forest flags 342 jobs, the 1\% set by its contamination parameter. Flagged jobs list 30.1 skills on average, against 11.1 overall, and the anomaly score has Spearman correlation 0.954 with skill count. The detector therefore mainly flags unusually long skill lists.
+
+\subsection{External Validation}
+On 1,149 Adzuna postings from 660 employers, the historical model reaches accuracy 0.580 [0.540, 0.613] and macro F1 0.464 [0.425, 0.495], with 95\% employer-bootstrap intervals. Always predicting High scores accuracy 0.621 and macro F1 0.255, and always predicting the training majority (Low) scores 0.067 and 0.042. The model is less accurate than always predicting High but has a higher macro F1. Accuracy is 0.585 on the 1,092 estimated salaries and 0.474 on the 57 advertised ones, too few to judge accuracy on real pay. Adzuna postings are short snippets and lack the experience, company-size, and industry fields the model uses.
+
+On The Muse, 1 of the 20 fixed rules is confirmed on the 1,372 postings with at least two matched skills: PowerPoint $\rightarrow$ Excel. With employers capped at 25 postings, 602 of 606 postings qualify, and a different single rule, marketing $\rightarrow$ sales, is confirmed. The 0.02-support sensitivity run confirms 3 and 4 of the 20 rules, respectively. None of the 20 rules reappears in the Adzuna snippets. The Muse postings average 15.6 matched skills, against 2.0 for Adzuna snippets and 11.1 for LinkedIn jobs. Figure~\ref{fig:external} summarizes both checks.
+
+\begin{figure}[!t]
+\centering
+\framedfig{\columnwidth}{figures/external_validation.pdf}
+\caption{Left: accuracy on 1,149 Adzuna postings of the historical model (0.580) and of always predicting High (0.621). Right: number of the 20 training rules reproduced on Adzuna (0) and on The Muse (1).}
+\label{fig:external}
+\end{figure}
+
+\section{Discussion and Limitations}
+\subsection{Evaluation and Generalization}\label{sec:limits}
+Selecting the model by training CV and fitting all preprocessing inside folds removes the most direct leakage. It cannot undo earlier use of the same data: the 80/20 split had already been inspected, and the tier cutoffs were computed on all jobs before any split. Grouping by normalized description removes exact repeats but leaves near-duplicate templates and shared employers. The held-out score is therefore a within-source estimate rather than an independent test.
+
+The external checks are weak tests. Most Adzuna labels are estimates, and The Muse has no salary, so it tests only the rules. Each external source has one snapshot, from October 14, 2026. A second Muse snapshot attempted on November 24, 2026 returned no postings, so all Muse results use the October 14 snapshot. Because the sources differ in employers and description length, differences between them cannot be read as trends over time.
+
+\subsection{Extraction and Structure}
+Regex matching cannot tell a required skill from an offered one: ``we provide training'' and ``you will deliver training'' look the same. The six-term correction in Section~\ref{sec:extraction} cut the rule count from 91 to 62, which shows how sensitive the rules are to extraction errors. A context-aware extractor was prototyped but not adopted because no labeled spans exist to validate it. Weak clusters and outliers driven by skill count limit what the unsupervised results can support.
+
+\subsection{Differences from the Proposal}
+Two parts of the implementation differ from the project proposal.
+\begin{enumerate}
+\item \textbf{Association mining.} The proposal listed Apriori and FP-Growth. Only Apriori (mlxtend) was run, so no FP-Growth results are reported.
+\item \textbf{Skill extraction.} The proposal listed spaCy and TF--IDF for skill extraction. Skills are instead matched by regular expressions against a fixed 245-skill vocabulary, with synonym merging and context exclusions; TF--IDF is used only for job-title and company-name features in the classifier.
+\end{enumerate}
+
+\section{Future Work}
+Labeled skill spans, including implied skills, would let the extractor be measured and improved. A fair external salary test needs advertised salaries and the same fields the model uses. Resolving employer aliases and near-duplicate templates would allow an evaluation in which no employer appears in both training and test data. Role structure may appear with richer representations, such as sentence embeddings of full descriptions, judged by stability across resamples. Change over time needs repeated snapshots of the same source.
+
+\section{Conclusion}
+SkillMap mined 34,179 salaried LinkedIn postings to answer three research questions.
+
+\textbf{Q1: Which skills appear together and go with higher pay?} Skills co-occur consistently. Sixty-two rules pass support 0.05, confidence 0.5, and lift 1.5. The strongest are PowerPoint $\rightarrow$ Excel (lift 6.11) and accounting $\leftrightarrow$ finance (lift 5.54). Rules built from computer science, Python, engineering, and design have 81--83\% High-tier jobs, against a 33\% base rate. These patterns hold within one source; on The Muse, only 1 of the top 20 rules is confirmed.
+
+\textbf{Q2: Do distinct role archetypes exist?} No distinct archetypes emerge. The best silhouette is 0.19, against a target of 0.50. The three K-Means profiles (technical, finance and administration, sales and service) summarize a continuum of skill profiles.
+
+\textbf{Q3: Can salary tier be predicted from posting features?} Salary tier is predicted moderately well within the source. The selected model meets the AUC target (0.870) but misses the macro F1 target (0.696 against 0.75), mainly on the Mid tier. On Adzuna, the earlier saved model's accuracy (0.580) is below that of always predicting High (0.621).
+
+\begingroup
+\raggedright
+\begin{thebibliography}{18}
+\bibitem{han2023}
+Jiawei Han, Jian Pei, and Hanghang Tong. 2022. \textit{Data Mining: Concepts and Techniques}, 4th ed. Morgan Kaufmann. ISBN 978-0-12-811760-6.
+
+\bibitem{khaouja2021}
+Imane Khaouja, Ismail Kassou, and Mounir Ghogho. 2021. A Survey on Skill Identification From Online Job Ads. \textit{IEEE Access} 9, 118134--118153. doi:10.1109/ACCESS.2021.3106120.
+
+\bibitem{senger2024}
+Elena Senger, Mike Zhang, Rob van der Goot, and Barbara Plank. 2024. Deep Learning-based Computational Job Market Analysis: A Survey on Skill Extraction and Classification from Job Postings. In \textit{Proceedings of NLP4HR 2024}, 1--15. doi:10.18653/v1/2024.nlp4hr-1.1.
+
+\bibitem{skillspan2022}
+Mike Zhang, Kristian Jensen, Sif Sonniks, and Barbara Plank. 2022. SkillSpan: Hard and Soft Skill Extraction from English Job Postings. In \textit{Proceedings of NAACL-HLT 2022}, 4962--4984. doi:10.18653/v1/2022.naacl-main.366.
+
+\bibitem{samwi2024}
+Erick Samwi, George Matto, and Mercy Mbise. 2026. Association Rule Mining for Uncovering Co-occurring Skill Sets in Multi-Portal ICT Job Advertisements. \textit{Journal of Information Systems and Informatics} 8, 4, 4074--4101. doi:10.63158/journalisi.v8i4.1671.
+
+\bibitem{debao2021}
+Dai Debao, Ma Yinxia, and Zhao Min. 2021. Analysis of big data job requirements based on K-means text clustering in China. \textit{PLOS ONE} 16, 8, e0255419. doi:10.1371/journal.pone.0255419.
+
+\bibitem{kablaoui2022}
+Reham Kablaoui and Ayed Salman. 2022. Machine Learning Models for Salary Prediction Dataset using Python. In \textit{2022 International Conference on Electrical and Computing Technologies and Applications (ICECTA)}, 143--147. doi:10.1109/ICECTA57148.2022.9990316.
+
+\bibitem{matbouli2022}
+Yasser T. Matbouli and Suliman M. Alghamdi. 2022. Statistical Machine Learning Regression Models for Salary Prediction Featuring Economy Wide Activities and Occupations. \textit{Information} 13, 10, 495. doi:10.3390/info13100495.
+
+\bibitem{hamalainen2019}
+Wilhelmiina H\"am\"al\"ainen and Geoffrey I. Webb. 2019. A tutorial on statistically sound pattern discovery. \textit{Data Mining and Knowledge Discovery} 33, 325--377. doi:10.1007/s10618-018-0590-x.
+
+\bibitem{kapoor2023}
+Sayash Kapoor and Arvind Narayanan. 2023. Leakage and the reproducibility crisis in machine-learning-based science. \textit{Patterns} 4, 9, 100804. doi:10.1016/j.patter.2023.100804.
+
+\bibitem{sandve2013}
+Geir Kjetil Sandve, Anton Nekrutenko, James Taylor, and Eivind Hovig. 2013. Ten Simple Rules for Reproducible Computational Research. \textit{PLOS Computational Biology} 9, 10, e1003285. doi:10.1371/journal.pcbi.1003285.
+
+\bibitem{mckinney2010}
+Wes McKinney. 2010. Data Structures for Statistical Computing in Python. In \textit{Proceedings of the 9th Python in Science Conference}, 56--61. doi:10.25080/Majora-92bf1922-00a.
+
+\bibitem{harris2020}
+Charles R. Harris et al. 2020. Array programming with NumPy. \textit{Nature} 585, 7825, 357--362. doi:10.1038/s41586-020-2649-2.
+
+\bibitem{raschka2018}
+Sebastian Raschka. 2018. MLxtend: Providing machine learning and data science utilities and extensions to Python's scientific computing stack. \textit{Journal of Open Source Software} 3, 24, 638. doi:10.21105/joss.00638.
+
+\bibitem{pedregosa2011}
+Fabian Pedregosa et al. 2011. Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research} 12, 85, 2825--2830.
+
+\bibitem{chen2016}
+Tianqi Chen and Carlos Guestrin. 2016. XGBoost: A Scalable Tree Boosting System. In \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 785--794. doi:10.1145/2939672.2939785.
+
+\bibitem{hagberg2008}
+Aric A. Hagberg, Daniel A. Schult, and Pieter J. Swart. 2008. Exploring Network Structure, Dynamics, and Function using NetworkX. In \textit{Proceedings of the 7th Python in Science Conference}, 11--15.
+
+\bibitem{hunter2007}
+John D. Hunter. 2007. Matplotlib: A 2D Graphics Environment. \textit{Computing in Science \& Engineering} 9, 3, 90--95. doi:10.1109/MCSE.2007.55.
+\end{thebibliography}
+\endgroup
+\end{document}

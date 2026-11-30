@@ -102,7 +102,7 @@ Figure~\ref{fig:architecture} shows the two-branch design. Ingestion, cleaning, 
 \begin{figure*}[t]
 \centering
 \framedfig{\textwidth}{figures/Arch.png}
-\caption{Original pipeline architecture, retained because its historical-mining and external-validation branches remain applicable. API acquisition occurred previously; this final audit uses cached snapshots only. Role archetypes are a research question, not an established output.}
+\caption{Pipeline architecture. Part A (historical data mining) cleans the LinkedIn postings, stores them in a star-schema warehouse, and mines association rules, a salary-tier classifier, and clusters; Part B (external validation) applies the same preprocessing to cached Adzuna and The Muse postings and tests Part A's rules and model on them.}
 \label{fig:architecture}
 \end{figure*}
 

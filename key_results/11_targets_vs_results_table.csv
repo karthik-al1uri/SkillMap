@@ -1,0 +1,8 @@
+metric,target,result,status,note
+macro F1,> 0.75,0.6959,missed,whole 95% interval below 0.75; most errors involve the Mid tier
+ROC-AUC,> 0.80,0.8699,met,95% interval 0.8641-0.8764
+"silhouette, K-Means",> 0.50,0.0557,missed,best k = 3; silhouette near zero for larger k
+"silhouette, DBSCAN",> 0.50,0.1917,missed,no tested setting reaches 0.50
+"Davies-Bouldin, K-Means",< 1.0,4.7527,missed,
+"Davies-Bouldin, DBSCAN",< 1.0,0.9226,limited,29.1% noise and one cluster holds 99.9% of the rest
+rule lift,> 1.5,all 62 rules > 1.5,met,"lift > 1.5 is one of the rule filters, so met by construction"

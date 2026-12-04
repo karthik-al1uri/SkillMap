@@ -1,0 +1,13 @@
+section,item,jobs,mean_salary_usd,high_tier_share,value
+K-Means group,No matched skills,268,102023,0.3582,
+K-Means group,"Finance, Compliance & Administration",10604,99902,0.3363,
+K-Means group,"Sales, Retail & Customer Service",17220,81892,0.2226,
+K-Means group,"Data, Tech & Engineering",6087,132137,0.6364,
+K-Means (k=3),silhouette,,,,0.0557
+K-Means (k=3),Davies-Bouldin,,,,4.7527
+"DBSCAN (eps=2.83, min_samples=20)",silhouette,,,,0.1917
+"DBSCAN (eps=2.83, min_samples=20)",Davies-Bouldin,,,,0.9226
+"DBSCAN (eps=2.83, min_samples=20)",noise % of clustered jobs,,,,29.1
+Isolation Forest,outliers flagged,,,,342
+Isolation Forest,"mean skills, outliers",,,,30.12
+Isolation Forest,"mean skills, all jobs",,,,11.09

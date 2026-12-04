@@ -1,0 +1,16 @@
+rule_set,antecedent,consequent,support,confidence,lift,jobs_with_itemset,high_tier_share
+top 10 by lift (all jobs),powerpoint,excel,0.0577,0.9150,6.1084,1971,0.2897
+top 10 by lift (all jobs),accounting,finance,0.0546,0.5640,5.5405,1865,0.4032
+top 10 by lift (all jobs),finance,accounting,0.0546,0.5361,5.5405,1865,0.4032
+top 10 by lift (all jobs),"development, engineering",design,0.0619,0.6320,3.0240,2114,0.7096
+top 10 by lift (all jobs),engineering,design,0.0937,0.5515,2.6390,3201,0.6601
+top 10 by lift (all jobs),marketing,sales,0.0700,0.5350,2.5168,2394,0.4018
+top 10 by lift (all jobs),"design, management",development,0.0746,0.6750,1.8355,2551,0.6452
+top 10 by lift (all jobs),"leadership, planning",development,0.0500,0.6645,1.8067,1709,0.5945
+top 10 by lift (all jobs),"design, education",development,0.0544,0.6620,1.8001,1859,0.5783
+top 10 by lift (all jobs),"design, engineering",development,0.0619,0.6604,1.7957,2114,0.7096
+top 5 by High-tier share (mined on High-tier jobs),"computer science, design",engineering,0.0609,0.7331,2.4404,836,0.8278
+top 5 by High-tier share (mined on High-tier jobs),"computer science, engineering",design,0.0609,0.6997,1.9778,836,0.8278
+top 5 by High-tier share (mined on High-tier jobs),"computer science, development",engineering,0.0635,0.7170,2.3869,883,0.8177
+top 5 by High-tier share (mined on High-tier jobs),python,engineering,0.0581,0.6408,2.1332,810,0.8148
+top 5 by High-tier share (mined on High-tier jobs),python,design,0.0545,0.6019,1.7015,766,0.8094

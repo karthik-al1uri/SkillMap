@@ -37,3 +37,6 @@ assets/
 docs/
 frontend/
 dashboard_preview/
+
+# Key results tables for the submission
+!key_results/*.csv

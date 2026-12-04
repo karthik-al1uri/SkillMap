@@ -1,0 +1,12 @@
+source,measure,value,ci_95_lower,ci_95_upper,out_of,n,note
+Adzuna,"accuracy, saved model",0.5796,0.5404,0.6126,,1149,"employer bootstrap, 200 reps"
+Adzuna,"macro F1, saved model",0.4644,0.4246,0.4954,,1149,"employer bootstrap, 200 reps"
+Adzuna,"accuracy, always High",0.6205,,,,1149,uses evaluation labels; not a training baseline
+Adzuna,"macro F1, always High",0.2553,,,,1149,uses evaluation labels; not a training baseline
+Adzuna,"accuracy, always Low",0.0670,,,,1149,Low is the training majority
+Adzuna,"macro F1, always Low",0.0419,,,,1149,Low is the training majority
+Adzuna,"top training rules reproduced, support 0.02",0,,,20,919,Adzuna rules were mined only at support 0.02; postings with at least 1 skill
+The Muse,"top training rules reproduced, support 0.05",1,,,20,1372,powerpoint -> excel
+The Muse,"top training rules reproduced, support 0.02",3,,,20,1372,sensitivity run
+"The Muse, 25 per company","top training rules reproduced, support 0.05",1,,,20,602,marketing -> sales
+"The Muse, 25 per company","top training rules reproduced, support 0.02",4,,,20,602,sensitivity run

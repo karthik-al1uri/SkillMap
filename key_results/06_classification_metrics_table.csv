@@ -1,0 +1,11 @@
+metric,value,ci_95_lower,ci_95_upper,note
+macro F1 (held-out),0.6959,0.6851,0.7072,selected model: XGBoost; target > 0.75
+ROC-AUC macro one-vs-rest (held-out),0.8699,0.8641,0.8764,target > 0.80
+accuracy (held-out),0.7008,0.6904,0.7119,
+F1 Low (held-out),0.7793,0.7671,0.7916,
+F1 Mid (held-out),0.5699,0.5500,0.5877,
+F1 High (held-out),0.7384,0.7250,0.7521,
+"inner-CV macro F1, XGBoost",0.6837,,,selected (highest inner-CV F1)
+"inner-CV macro F1, nominal logistic",0.6692,,,
+"inner-CV macro F1, ordinal logistic",0.6429,,,
+held-out test jobs,6836,,,"train jobs 27,343; description-grouped split"
